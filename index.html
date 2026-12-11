@@ -1,0 +1,1616 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Thirty Space Dash Online</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Nunito:wght@400;700;900&family=Press+Start+2P&family=Pixelify+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--grass:#1f7a45;--grass2:#17653a;--tile:#fff6e0;--tile-edge:#2b2b2b;--ink:#1b1b1b;--panel:#fffaf0;--accent:#ff4f2e;--gold:#ffc21a;--muted:#6b6457}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--grass);background-image:repeating-linear-gradient(90deg,var(--grass) 0 40px,var(--grass2) 40px 80px);color:var(--ink);font:16px/1.45 Nunito,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+h1{font-family:Bungee,Impact,sans-serif;font-weight:400;color:#fff;margin:0;font-size:clamp(26px,4vw,40px);line-height:1.05;text-shadow:3px 3px 0 #0b3a20}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:16px max(4vw,16px) 8px}
+.hbtns{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.wrap{display:grid;gap:16px;padding:8px max(4vw,16px) 32px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:1000px){.wrap{grid-template-columns:minmax(0,min(1180px,calc((100vh - 130px) * 11 / 7))) minmax(300px,1fr);align-items:start}}
+.board{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));grid-template-rows:repeat(7,auto);gap:3px;background:repeating-linear-gradient(135deg,#4caf50 0 10px,#55b95a 10px 20px);padding:6px;border-radius:14px;box-shadow:0 6px 0 #0b3a20;width:100%;}
+.cell{aspect-ratio:1;background:#efdcaa;border-radius:6px;position:relative;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:1px;padding:2px;box-shadow:inset 0 -3px 0 rgba(0,0,0,.12)}
+.cell .num{position:absolute;top:1px;left:3px;font-size:9px;font-weight:900;color:var(--muted)}
+.cell.corner{background:#ffe08a}
+.cell.c2{background:#ffcf4d}
+.cell.c2::after{content:"C2";position:absolute;bottom:1px;right:3px;font-size:9px;font-weight:900;color:#8a5a00}
+.cell.finish{background:conic-gradient(#222 25%,#fff 0 50%,#222 0 75%,#fff 0) 0 0/12px 12px}
+.cell.start{background:linear-gradient(#ffd8a8 0 55%,#8ce99a 55%)}
+.cell .town{position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(14px,3vw,26px);pointer-events:none;z-index:0}
+.cell .emblem{position:absolute;right:1px;bottom:1px;width:44%;pointer-events:none;z-index:0}
+.cell .tuft{position:absolute;bottom:2px;width:34%;pointer-events:none;z-index:0}
+.cell .tuft.l{left:2px}.cell .tuft.r{right:2px}
+.cell.start .num,.cell.finish .num{background:#fff;padding:0 2px;border-radius:3px;color:#000}
+.center{grid-column:2/10;grid-row:2/7;background:#f3ead2;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:8px;gap:4px;overflow:hidden}
+.die{width:clamp(44px,9vw,72px);aspect-ratio:1;background:#fff;border:3px solid #222;border-radius:12px;display:grid;place-items:center;font-family:Bungee,Impact,sans-serif;font-size:clamp(22px,5vw,38px);box-shadow:0 4px 0 #222}
+.die.roll{animation:wob .35s}
+@keyframes wob{0%{transform:rotate(-20deg) scale(.8)}60%{transform:rotate(12deg) scale(1.1)}100%{transform:none}}
+#turnTxt{font-weight:900;font-size:clamp(13px,2.2vw,18px)}
+#subTxt{font-size:clamp(12px,1.8vw,14px);color:var(--muted);max-width:40ch}
+#raceTxt{font-family:Bungee,Impact,sans-serif;font-size:clamp(12px,2vw,16px);color:var(--accent)}
+.av{display:inline-block;vertical-align:middle;flex:none}
+.av svg{width:100%;height:100%;display:block;overflow:visible}
+.tok{width:82%;aspect-ratio:1;position:relative;filter:drop-shadow(0 2px 0 rgba(0,0,0,.25))}
+.tok .av{width:100%!important;height:100%!important}
+.cell.n2 .tok{width:48%}.cell.crowd .tok{width:46%}.cell.packed .tok{width:31%}
+.tok.now{z-index:2;animation:hop .7s ease-in-out infinite}
+.tok.now::after{content:"";position:absolute;inset:-3px;border-radius:50%;box-shadow:0 0 0 3px var(--gold);opacity:.9}
+.tok.trip{transform:rotate(80deg);opacity:.8}
+@keyframes hop{0%,100%{transform:translateY(0)}50%{transform:translateY(-22%)}}
+#rollBtn{margin-top:4px;font-size:clamp(14px,2.4vw,18px);padding:8px 22px}
+.lineup{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:4px}
+.slot{display:grid;justify-items:center;gap:4px;background:#fff;border-radius:12px;padding:8px 10px;border-bottom:5px solid var(--c);width:132px;text-align:center;font-size:14px}
+.slot button{min-height:32px;padding:4px 10px}
+.pickgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px}
+.pick{display:grid;grid-template-columns:76px minmax(0,1fr);grid-template-rows:auto 1fr;column-gap:8px;text-align:left;background:#fff;box-shadow:0 3px 0 #bbb;border:2px solid transparent;font-weight:900;align-items:start;padding:8px}
+.pick .av{grid-row:1/3}
+.pick small{font-weight:400;font-size:12.5px;line-height:1.25;color:#444}
+.pick.on{border-color:#222;background:#fff3c4}
+.pick:disabled{opacity:.45;cursor:default}
+.modal{max-width:820px}
+.search{width:100%;font:inherit;font-size:16px;padding:10px 14px;border-radius:10px;border:2px solid #222;margin-bottom:10px;background:#fff}
+.search:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
+.nomatch{font-weight:700}
+.vol{color:#fff;font-weight:700;display:flex;gap:6px;align-items:center;font-size:14px}
+.vol input{width:clamp(80px,12vw,120px);accent-color:var(--gold);height:28px;cursor:pointer}
+.vol output{min-width:3ch;text-align:right;font-variant-numeric:tabular-nums}
+.cell .spl{position:absolute;inset:0;display:grid;place-items:center;font-family:Bungee,Impact,sans-serif;font-size:clamp(8px,1.5vw,14px);pointer-events:none;z-index:0}
+.cell.sp-f{background:#b2f2bb}.cell.sp-f .spl{color:#2b8a3e}
+.cell.sp-b{background:#ffc9c9}.cell.sp-b .spl{color:#c92a2a}.cell.sp-z{background:#d0bfff}.cell.sp-z .spl{color:#5f3dc4}
+.cell.sp-s{background:#fff3bf}.cell.sp-s .spl{color:#e67700}
+.cell.sp-g{background:repeating-linear-gradient(100deg,#51cf66 0 4px,#40c057 4px 8px)}.cell.sp-g .spl{color:#1b5e20}
+.cell.sp-r{background:#ffe8cc}.cell.sp-r .spl{color:#d9480f}
+.cell.sp-g .spl,.cell.sp-r .spl,.cell.sp-z .spl{font-size:clamp(13px,2.8vw,24px)}
+.cell.z2{background:#d6d3a0}.cell.z3{background:#c9c2b6}.cell.z4{background:#e7f5ff}
+.cell.z3 .num{color:#495057}.cell.z4 .num{color:#1864ab}
+.cell.deco{background:#2f8a3a;box-shadow:none;color:#ffd43b;font-family:Bungee,Impact,sans-serif;font-size:clamp(14px,3vw,28px);display:grid;place-items:center}
+.tok{z-index:1}
+.maps{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin-bottom:6px}
+.mapbtn{display:grid;gap:2px;text-align:left;background:#fff;box-shadow:0 3px 0 #bbb;border:2px solid transparent}
+.mapbtn small{font-weight:400;font-size:13px;color:#444}
+.mapbtn.on{border-color:#222;background:#fff3c4}
+.winrow{margin-top:0}.winrow label{display:flex;gap:6px;align-items:center;font-weight:700;flex-wrap:wrap}
+.pastenote{background:#d3f9d8;border-radius:8px;padding:8px 12px;color:#1b1b1b!important;font-weight:700}
+.tok.moving{z-index:3;animation:stepHop .17s ease-out}
+.tok.poof{animation:poof .35s ease-out}
+@keyframes stepHop{0%{transform:translateY(0) scale(1)}45%{transform:translateY(-38%) scale(1.08,.95)}100%{transform:translateY(0) scale(1)}}
+@keyframes poof{0%{transform:scale(0) rotate(-90deg);opacity:0}70%{transform:scale(1.25)}100%{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){.tok.moving,.tok.poof{animation:none}}
+.ocards{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px;margin-bottom:12px}
+.ocard{aspect-ratio:2/3;border-radius:12px;border:3px solid #222;display:grid;place-items:center;align-content:center;gap:4px;padding:6px;min-height:0;text-align:center}
+.ocard.back{background:#d6336c;background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.18) 0 6px,transparent 6px 12px);box-shadow:0 4px 0 #7a1236;color:#fff}
+.ocard.back span{font-family:Bungee,Impact,sans-serif;font-size:34px;text-shadow:2px 2px 0 #7a1236}
+.ocard.back:hover:not(:disabled){transform:translateY(-4px)}
+.ocard.back:disabled{opacity:.5}
+.ocard.up{background:#fff;border-color:var(--c);box-shadow:0 4px 0 var(--c)}
+.ocard.new{animation:flip .35s ease-out}
+.ocard .onum{font-family:Bungee,Impact,sans-serif;font-size:34px;line-height:1}
+.ocard small{font-weight:700;font-size:12.5px;line-height:1.15}
+@keyframes flip{from{transform:rotateY(90deg)}to{transform:none}}
+.orderlist{display:grid;gap:6px;margin-bottom:4px}
+.orderlist div{background:#fff;border-radius:8px;padding:6px 10px;border-left:5px solid var(--c);display:flex;gap:8px;align-items:center}
+@media(prefers-reduced-motion:reduce){.ocard.new{animation:none}}
+[hidden]{display:none!important}
+.side{display:grid;gap:16px}
+.card{background:var(--panel);border-radius:14px;padding:14px 16px;box-shadow:0 5px 0 #0b3a20}
+.card h2{font-family:Bungee,Impact,sans-serif;font-weight:400;font-size:18px;margin:0 0 8px}
+.rlist{display:grid;gap:6px}
+.rrow{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:8px;align-items:start;padding:6px 8px;border-radius:10px;border-left:5px solid var(--c);background:#fff}
+.rrow.cur{background:#fff3c4}
+.rrow .av{margin-top:2px}
+.rrow b{font-weight:900}
+.rrow small{display:block;color:var(--muted);font-size:13px;line-height:1.3}
+.rrow .st{font-size:13px;font-weight:900;text-align:right;white-space:nowrap}
+.scores{display:flex;flex-wrap:wrap;gap:8px}
+.score{background:#fff;border-radius:10px;padding:6px 10px;border-bottom:4px solid var(--c);font-weight:700}
+.score b{font-family:Bungee,Impact,sans-serif;font-weight:400;font-size:18px;margin-left:4px}
+#log{max-height:300px;overflow-y:auto;font-size:14px;display:grid;gap:3px}
+#log div{padding:3px 6px;border-radius:6px;background:#fff}
+#log div.pw{background:#fff1d6}
+#log div.big{background:#ffe08a;font-weight:900}
+button{font:inherit;font-weight:900;border:0;border-radius:10px;padding:10px 16px;min-height:44px;cursor:pointer;background:var(--gold);color:#222;box-shadow:0 3px 0 #9a7300}
+button:hover{filter:brightness(1.05)}
+button:active{transform:translateY(2px);box-shadow:0 1px 0 #9a7300}
+button:focus-visible{outline:3px solid #000;outline-offset:2px}
+button.ghost{background:#fff;box-shadow:0 3px 0 #999}
+button.red{background:var(--accent);color:#fff;box-shadow:0 3px 0 #a12a12}
+label.spd{color:#fff;font-weight:700;display:flex;gap:6px;align-items:center;font-size:14px}
+.ov{position:fixed;inset:0;background:rgba(10,30,18,.72);display:grid;place-items:center;padding:16px;z-index:50;overflow-y:auto}
+.modal{background:var(--panel);border-radius:16px;padding:18px;max-width:640px;width:100%;box-shadow:0 8px 0 #0b3a20;max-height:calc(100vh - 32px);overflow-y:auto}
+.modal h3{font-family:Bungee,Impact,sans-serif;font-weight:400;margin:0 0 6px;font-size:20px}
+.modal p{margin:0 0 12px;color:var(--muted)}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opts.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.opt-card{text-align:left;background:#fff;box-shadow:0 3px 0 #bbb;border:2px solid #222;display:grid;gap:4px;align-content:start}
+.opt-card .av{margin-bottom:2px}
+.opt-card small{font-weight:400;color:#444;font-size:14px;line-height:1.3}
+.seatrow{display:grid;grid-template-columns:18px minmax(0,1fr) auto auto;gap:8px;align-items:center;margin-bottom:8px}
+.seatrow input{font:inherit;font-size:16px;padding:8px 10px;border-radius:8px;border:2px solid #ccc;width:100%}
+.dot{width:18px;height:18px;border-radius:50%;background:var(--c)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.myrow button{display:inline-flex;align-items:center;gap:6px}
+.tabs{display:flex;gap:6px;margin-top:16px;border-bottom:3px solid #222}
+.tab{border-radius:10px 10px 0 0;background:#e9ecef;box-shadow:none;margin-bottom:-3px;border:3px solid #222;border-bottom-color:#222;color:#555}
+.tab.on{background:#fff3c4;color:#1b1b1b;border-bottom-color:#fff3c4}
+.custbox{background:#fff;border-radius:0 0 12px 12px;padding:12px;margin-top:0}
+.custbox label{display:flex;gap:8px;align-items:center;font-weight:900}
+.custbox input{font:inherit;font-size:16px;padding:6px 10px;border-radius:8px;border:2px solid #ccc;max-width:240px}
+.cform{display:grid;grid-template-columns:130px minmax(0,1fr);gap:16px;align-items:start}
+.cform label,.cpow{display:grid;gap:4px;font-weight:900;margin-bottom:10px}
+.cform input[type=text]{font:inherit;font-size:16px;padding:8px 10px;border-radius:8px;border:2px solid #ccc;width:100%}
+.cform input[type=color]{width:64px;height:38px;border:2px solid #ccc;border-radius:8px;padding:2px;background:#fff}
+.cprev .av{display:block}
+.cprev{position:sticky;top:0}
+.fit{display:grid;gap:2px;background:#fff;border-radius:8px;padding:8px 10px;margin-top:10px}
+.fit label{display:grid;grid-template-columns:96px minmax(0,1fr);align-items:center;gap:8px;font-weight:700;margin:0}
+.fit button{justify-self:start;margin-top:4px}
+.cpowtxt{background:#fff;border-radius:8px;padding:8px 12px;margin:0 0 4px}
+.cerr{background:#ffe3e3;border-radius:8px;padding:8px 12px;font-weight:700}
+.tag{font-size:10px;font-weight:900;background:#222;color:#fff;border-radius:4px;padding:1px 5px;margin-left:4px;vertical-align:middle}
+@media(max-width:520px){.cform{grid-template-columns:1fr}}
+select{font:inherit;font-size:16px;padding:8px;border-radius:8px;border:2px solid #ccc}
+details.rules{color:var(--ink)}
+details.rules summary{cursor:pointer;font-weight:900}
+details.rules ul{padding-left:20px;margin:8px 0}
+.res{display:grid;gap:6px;margin-bottom:12px}
+.res div{background:#fff;border-radius:8px;padding:6px 10px;border-left:5px solid var(--c)}
+@media(prefers-reduced-motion:reduce){.die.roll,.tok.now{animation:none}}
+
+/* ================= pixel overworld theme ================= */
+:root{--pf:'Press Start 2P',ui-monospace,monospace;--bf:'Pixelify Sans','Trebuchet MS',system-ui,sans-serif;--line:#303848}
+body{background-color:#2f7d32;background-image:linear-gradient(rgba(16,48,20,.62),rgba(16,48,20,.62)),var(--t-tree);background-size:auto,64px 64px;image-rendering:pixelated;font-family:var(--bf)}
+header{background:rgba(20,44,24,.92);border-bottom:4px solid var(--line);padding-bottom:12px;margin-bottom:8px}
+.cell .num{background:rgba(255,255,255,.88);padding:1px 2px;border-radius:2px;line-height:1}
+h1{font-family:var(--pf);font-size:clamp(16px,2.6vw,26px);text-shadow:3px 3px 0 #1f3d1f;letter-spacing:1px}
+.board{background-color:#88d070;background-image:var(--t-grass);background-size:32px 32px;image-rendering:pixelated;border-radius:6px;border:4px solid var(--line);box-shadow:0 6px 0 #1f3d1f;gap:4px;padding:8px}
+.cell{border-radius:2px;background-color:#e8d098;background-image:var(--t-path);background-size:50% 50%;image-rendering:pixelated;box-shadow:inset 0 0 0 2px rgba(110,80,30,.55),0 2px 0 rgba(0,0,0,.25)}
+.cell .num{font-family:var(--bf);font-weight:700;font-size:11px;color:#5a4320;top:3px;left:3px}
+.cell.corner{box-shadow:inset 0 0 0 3px #f8c000,0 2px 0 rgba(0,0,0,.25)}
+.cell.c2{background-color:#e8d098;box-shadow:inset 0 0 0 3px #f08c28,0 2px 0 rgba(0,0,0,.25)}
+.cell.c2::after{font-family:var(--bf);font-weight:700;font-size:11px;color:#a04000}
+.cell.start{background-image:var(--t-house);background-size:100% 100%}
+.cell.start .town{display:none}
+.cell.finish{background-image:var(--t-flag);background-size:100% 100%}
+.cell.start .num,.cell.finish .num{border-radius:0;font-size:7px}
+.cell .tuft{display:none}
+.cell.deco{background-image:var(--t-tree);background-size:100% 100%;font-size:0;box-shadow:none}
+.cell .spl{font-family:var(--bf);font-weight:700;font-size:clamp(13px,2vw,19px);text-shadow:2px 2px 0 #fff}
+.cell.sp-f{background-image:linear-gradient(rgba(64,192,87,.45),rgba(64,192,87,.45)),var(--t-path)}
+.cell.sp-b{background-image:linear-gradient(rgba(240,62,62,.4),rgba(240,62,62,.4)),var(--t-path)}
+.cell.sp-z{background-image:linear-gradient(rgba(132,94,247,.45),rgba(132,94,247,.45)),var(--t-path)}
+.cell.sp-s{background-image:linear-gradient(rgba(252,196,25,.5),rgba(252,196,25,.5)),var(--t-path)}
+.cell.sp-g{background-image:var(--t-tall);background-size:50% 50%}
+.cell.sp-g .spl{display:none}
+.cell.sp-r{background-image:var(--t-cottage);background-size:100% 100%}
+.cell.sp-r .spl{display:none}
+.cell.z2{background-image:var(--t-forest)}
+.cell.z3{background-image:var(--t-cave)}
+.cell.z4{background-image:var(--t-snow)}
+.center{background-color:#88d070;background-image:var(--t-flowers);background-size:32px 32px;image-rendering:pixelated;border-radius:2px;padding:10px}
+.dlg{background:#fff;border:4px solid var(--line);border-radius:8px;box-shadow:inset 0 0 0 3px #fff,inset 0 0 0 6px #88a8c8,0 4px 0 rgba(0,0,0,.35);padding:12px 18px;display:flex;flex-direction:column;align-items:center;gap:6px;max-width:100%;image-rendering:auto}
+#raceTxt{font-family:var(--bf);font-weight:700;font-size:clamp(12px,1.6vw,15px);color:#c83a3a}
+#turnTxt{font-family:var(--bf);font-weight:700;font-size:clamp(14px,2.2vw,19px)}
+#subTxt{font-family:var(--bf);font-size:clamp(12px,1.8vw,15px)}
+.die{font-family:var(--pf);border-radius:6px;border:4px solid var(--line);box-shadow:0 4px 0 var(--line);font-size:clamp(16px,3.6vw,28px)}
+button{font-family:var(--bf);font-weight:700;font-size:15px;line-height:1.4;border-radius:4px;border:3px solid var(--line);box-shadow:0 3px 0 var(--line)}
+button:active{box-shadow:0 1px 0 var(--line)}
+button.ghost{box-shadow:0 3px 0 var(--line)}
+button.red{background:#e04848;box-shadow:0 3px 0 var(--line)}
+#rollBtn{font-size:17px}
+.card,.modal{border-radius:8px;border:4px solid var(--line);box-shadow:inset 0 0 0 3px var(--panel),inset 0 0 0 6px #88a8c8,0 6px 0 rgba(0,0,0,.4)}
+.card h2,.modal h3{font-family:var(--bf);font-weight:700;font-size:19px;line-height:1.5}
+.score b{font-family:var(--bf);font-weight:700;font-size:17px}
+.ocard.back span,.ocard .onum{font-family:var(--bf);font-weight:700;font-size:26px}
+.pick,.mapbtn,.slot,.rrow,.score,#log div{border-radius:4px}
+.pick,.mapbtn{box-shadow:0 3px 0 #9aa;border:2px solid #cdd}
+.pick.on,.mapbtn.on{border-color:var(--line);box-shadow:0 3px 0 var(--line)}
+.pick b,.mapbtn b,.slot b,.rrow b{font-family:var(--bf);font-weight:700}
+.tab{font-size:15px}
+label.spd,.vol{font-family:var(--bf)}
+.board{position:relative}
+.board .flash{position:absolute;inset:0;pointer-events:none;z-index:20;border-radius:2px;animation:wildflash .7s steps(1) forwards}
+@keyframes wildflash{0%{background:#fff}14%{background:#000}28%{background:#fff}42%{background:#000}56%{background:transparent;box-shadow:inset 0 0 0 0 #000}70%{box-shadow:inset 0 0 0 40px rgba(0,0,0,.6)}100%{box-shadow:none;background:transparent}}
+@media(prefers-reduced-motion:reduce){.board .flash{animation:none;display:none}}
+.tok.ring .av{border-radius:50%;box-shadow:0 0 0 3px #fff,0 0 0 6px var(--pc),0 0 0 8px #1b1b1b}
+.tok{filter:drop-shadow(0 5px 2px rgba(0,0,0,.35))}
+.cell.crowd .tok.ring .av,.cell.packed .tok.ring .av{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--pc),0 0 0 5px #1b1b1b}
+.cell.n2 .tok,.cell.crowd .tok{width:44%}.cell.crowd .tok{width:42%}.cell.packed .tok{width:29%}
+.tok{width:74%}
+.mggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin-top:10px}
+.mgtile{display:grid;justify-items:center;gap:2px;padding:8px 4px;background:#fff;border:2px solid #ddd;box-shadow:0 2px 0 #bbb;text-align:center;line-height:1.2}
+.mgtile b{font-family:var(--bf);font-weight:700;font-size:14px}.mgtile small{font-size:12px;color:#666}
+.mgtile:hover{border-color:var(--line)}.mgname{display:flex;gap:8px;align-items:center;font-weight:700}.mgname input{font:inherit;padding:6px 10px;border-radius:8px;border:2px solid #ccc;max-width:240px}
+.maps.modes .mapbtn b{font-size:18px}
+#ptsInfo{font-family:var(--bf);font-size:14px;line-height:1.3;display:flex;flex-direction:column;align-items:center}#ptsInfo:empty,#waitTxt:empty{display:none}#ptsInfo span{color:#444}
+#waitTxt{font-family:var(--bf);font-weight:700;color:#c2410c;font-size:14px}
+.pchip{display:inline-block;padding:1px 8px;border-radius:999px;background:var(--pc);color:#fff;font-family:var(--bf);font-weight:700;font-size:13px;line-height:1.5;text-shadow:0 1px 0 rgba(0,0,0,.35);vertical-align:middle}
+.pchip.sm{font-size:11px;padding:0 6px}.pchip.now{outline:3px solid #1b1b1b}.pchip.past{opacity:.35}
+.seq{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 10px}
+.bigcode{font-family:var(--pf);font-size:34px;letter-spacing:6px;margin:6px 0;user-select:all}
+.codein{font-family:var(--pf);font-size:18px;letter-spacing:4px;width:9ch;text-transform:uppercase;padding:8px;border:2px solid #ccc;border-radius:8px}
+.plist,.stand,.teams{display:grid;gap:6px;margin:6px 0}.plist>div,.stand>div,.teams>div{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.stand .spts{font-family:var(--bf);font-weight:700;font-size:16px}.stand .smed{font-size:14px}
+.rolls .rd{display:inline-block;min-width:26px;text-align:center;border:2px solid #1b1b1b;border-radius:6px;margin-right:4px;font-family:var(--pf);font-size:13px;padding:3px 2px;background:#fff}
+.chk{display:flex;gap:8px;align-items:center;margin:10px 0;font-weight:600}
+.slot .pchip{margin-top:2px}
+.pick[disabled]{opacity:.55}
+.online #newBtn{display:none}.isguest .spd{display:none}
+</style>
+</head>
+<body>
+<header>
+  <h1>Thirty Space Dash</h1>
+  <div class="hbtns">
+    <label class="spd" for="speed">Speed <select id="speed"><option value="1.6">Slow</option><option value="1" selected>Normal</option><option value="0.45">Fast</option></select></label>
+    <label class="vol" for="musVol">Music <input type="range" id="musVol" min="0" max="100" step="1"><output id="musOut"></output></label>
+    <label class="vol" for="sfxVol">Sound <input type="range" id="sfxVol" min="0" max="100" step="1"><output id="sfxOut"></output></label>
+    <button class="ghost" id="newBtn">New game</button>
+  </div>
+</header>
+<div class="wrap">
+  <div>
+    <div class="board" id="board">
+      <div class="center"><div class="dlg">
+        <div id="raceTxt">Race 1</div>
+        <div id="ptsInfo"></div>
+        <div class="die" id="die">?</div>
+        <div id="turnTxt">Set up a game to start</div>
+        <div id="subTxt"></div>
+        <div id="waitTxt"></div>
+        <button id="rollBtn" hidden>Roll</button>
+      </div></div>
+    </div>
+  </div>
+  <div class="side">
+    <div class="card"><h2>Points</h2><div class="scores" id="scores"></div></div>
+    <div class="card"><h2>Racers</h2><div class="rlist" id="rlist"></div></div>
+    <div class="card"><h2>Race log</h2><div id="log"></div></div>
+    <div class="card">
+      <details class="rules"><summary>How to play</summary>
+        <ul>
+          <li id="trackRule">The track has 30 spaces after Start.</li>
+          <li><b>Wild Route</b> map: starts in a little town and passes meadow, forest, cave and mountain. Landing in 🌿 tall grass with your own roll triggers a random wild encounter (forward 2, back 2, +1 point, fainting, or nothing). 🏠 cottages let a racer rest so it shrugs off its next trip or faint. The layout changes every game.</li>
+          <li><b>Bonus Boulevard</b> map: green boost spaces move you forward 2, red slip spaces move you back 2, purple faint spaces knock you out cold so you spend your next turn waking up, and gold star spaces give +1 point. They only work when a racer stops on them with its own main move (its dice roll, or Stilts' 5). Moves caused by powers, warps, swaps and the special spaces themselves don't set them off, and passing over them does nothing.</li>
+          <li>Pick 2 to 6 characters before the race. You control all of them. Each racer then draws a face-down card; the lowest number goes first.</li>
+
+          <li>On each turn, press Roll (or Space) to roll a die for your <b>main move</b>, then apply powers. Overshooting the finish is fine (unless Pedant is racing).</li>
+          <li>The top half of the field scores (rounded up): 2 racers → 1st gets 1. 3–4 racers → 3 / 1. 5 racers → 4 / 3 / 1. 6 racers → top 4 score 5 / 3 / 2 / 1. The race ends once every scoring place is filled. Point chips from powers (Underdog, Boulder) and stars add to a racer's score.</li>
+          <li><b>Tripped</b> racers spend their next turn getting up. <b>Knocked out</b> racers leave the race and lose any points they earned in it. <b>Warp</b> means jump straight to a space without passing anyone.</li>
+          <li><b>Passing</b> means moving forward over a space a racer is on. <b>Stopping</b> means ending any move on a space.</li>
+          <li>Stilts' 5 is a fixed move; other bonuses don't change it. Booster trips after its doubled move.</li>
+          <li>Most points wins. Echo can copy one of the 2 most recent winners, shown and editable on the setup screen.</li>
+        </ul>
+      </details>
+    </div>
+  </div>
+</div>
+<div class="ov" id="ov" hidden><div class="modal" id="modal"></div></div>
+
+<script>
+{
+/* ---------- pixel-art tiles: drawn into tiny canvases and used as CSS backgrounds ---------- */
+(function(){
+  const mk=(w,h,fn)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');fn(g);return c.toDataURL()};
+  const px=(g,x,y,col)=>{g.fillStyle=col;g.fillRect(x,y,1,1)};
+  let seed=7;const R=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
+  const speck=(g,w,h,base,cols,n)=>{g.fillStyle=base;g.fillRect(0,0,w,h);for(let i=0;i<n;i++){const x=Math.floor(R()*w),y=Math.floor(R()*h);px(g,x,y,cols[i%cols.length])}};
+  const grid=(g,rows,pal)=>rows.forEach((r,y)=>[...r].forEach((ch,x)=>{if(pal[ch])px(g,x,y,pal[ch])}));
+  const grassBase=g=>{g.fillStyle='#88d070';g.fillRect(0,0,16,16);
+    for(const [x,y] of [[2,3],[9,2],[13,6],[5,9],[11,12],[1,13],[7,14],[14,1]]){px(g,x,y,'#60a848');px(g,x+1,y-1,'#60a848');px(g,x+1,y,'#a8e890')}};
+  const T={};
+  T.grass=mk(16,16,grassBase);
+  T.tall=mk(16,16,g=>{g.fillStyle='#3f9b3a';g.fillRect(0,0,16,16);
+    for(let by=0;by<16;by+=8)for(let bx=(by/8)%2?4:0;bx<16;bx+=8){
+      const blade=[[0,6],[1,5],[1,4],[2,3],[3,2],[4,3],[5,4],[5,5],[6,6]];
+      blade.forEach(([x,y])=>px(g,(bx+x)%16,by+y,'#206820'));
+      [[2,4],[3,3],[4,4],[3,5]].forEach(([x,y])=>px(g,(bx+x)%16,by+y,'#70c050'));
+      px(g,(bx+3)%16,by+1,'#a0e070')}});
+  T.path=mk(16,16,g=>speck(g,16,16,'#e8d098',['#d0b070','#f8e8b8','#c8a860'],22));
+  T.forest=mk(16,16,g=>speck(g,16,16,'#c8b078',['#a89058','#dcc898','#8c7444'],26));
+  T.cave=mk(16,16,g=>{speck(g,16,16,'#a89f94',['#8c847a','#c4bcb0'],24);[[3,4],[4,5],[5,5],[6,6],[11,10],[12,11],[12,12]].forEach(([x,y])=>px(g,x,y,'#6c645c'))});
+  T.snow=mk(16,16,g=>speck(g,16,16,'#f4fbff',['#cfe3f0','#ffffff','#b8d4e8'],22));
+  T.water=mk(16,16,g=>{g.fillStyle='#58a8f0';g.fillRect(0,0,16,16);[[2,3],[3,2],[4,3],[10,7],[11,6],[12,7],[5,12],[6,11],[7,12]].forEach(([x,y])=>px(g,x,y,'#c8e8ff'))});
+  T.flowers=mk(16,16,g=>{grassBase(g);for(const [x,y,c] of [[3,4,'#f85858'],[11,3,'#f8e048'],[7,10,'#f8f8f8'],[13,12,'#f85858'],[2,12,'#f8e048']]){px(g,x,y,c);px(g,x-1,y,c);px(g,x+1,y,c);px(g,x,y-1,c);px(g,x,y+1,c);px(g,x,y,'#f8c000')}});
+  const TREE=['................','.....kkkkkk.....','...kkggggggkk...','..kggllggggggk..','..kglllgggggdk..','.kggllggggggddk.','.kgggggggggdddk.','.kggggggggddddk.','.kdgggggggddddk.','..kddggggddddk..','..kkddddddddkk..','....kkkttkkk....','......kttk......','......ktTk......','.....kkTTkk.....','................'];
+  T.tree=mk(16,16,g=>{grassBase(g);grid(g,TREE,{k:'#1f3d1f',d:'#2f7d32',g:'#48a848',l:'#78d070',t:'#8b5a2b',T:'#5c3a1a'})});
+  const HOUSE=['................','....kkkkkkkk....','...kRrrrrrrRk...','..kRrrrrrrrrRk..','.kRrrrrrrrrrrRk.','kkkkkkkkkkkkkkkk','.kwwwwwwwwwwwwk.','.kwbbwwwwwwbbwk.','.kwbbwwkkwwbbwk.','.kwwwwkddkwwwwk.','.kwwwwkddkwwwwk.','.kWWWWkddkWWWWk.','.kkkkkkkkkkkkkk.','................','................','................'];
+  T.house=mk(16,16,g=>{grassBase(g);grid(g,HOUSE,{k:'#303030',R:'#a02828',r:'#e04848',w:'#f8f0d8',W:'#d8c8a0',d:'#8b5a2b',b:'#78c8f8'})});
+  T.cottage=mk(16,16,g=>{grassBase(g);grid(g,HOUSE,{k:'#303030',R:'#b85c10',r:'#f08c28',w:'#f8f0d8',W:'#d8c8a0',d:'#8b5a2b',b:'#f8e878'})});
+  T.flag=mk(16,16,g=>{for(let y=0;y<16;y+=4)for(let x=0;x<16;x+=4){g.fillStyle=((x+y)/4)%2?'#202020':'#f8f8f8';g.fillRect(x,y,4,4)}});
+  const st=document.documentElement.style;for(const k in T)st.setProperty('--t-'+k,`url(${T[k]})`);
+})();
+
+const CHARS=[
+['transmuter','Transmuter','⚗️','If it rolls a 1 or 2 for its main move, it can move 4 instead.'],
+['swampwitch','Swamp Witch','🧙','Trips any racer that stops on its space, and any racer whose space it stops on.'],
+['peel','Peel','🍌','Trips any racer that passes it.'],
+['zeppelin','Zeppelin','🎈','Gets +3 to its main move before the second corner of the track and -1 from that corner on.'],
+['stampede','Stampede','🐃','Any racer it passes moves back 2.'],
+['hype','Hype Squad','📣','At the start of its turn, it can move the last-place racers 2. If it does, it also moves 1.'],
+['trainer','Trainer','🏋️','Everyone on its space gets +1 to their main move, including Trainer.'],
+['mimic','Mimic','🎭',"Has the current leader's power. If the lead is tied, it picks which one."],
+['gambler','Gambler','🎲','Anyone can reroll their main move once per turn, and Gambler moves 1 each time another racer does.'],
+['fencer','Fencer','🤺','When a racer stops on its space with its own roll (or Fencer does), it can call a duel. Both roll, the higher roll moves 2, and Fencer wins ties.'],
+['cocoon','Cocoon','🐛',"Before its race, it draws 3 racers from the deck, picks one, and gets that racer's powers."],
+['switcheroo','Switcheroo','🔄','Can skip its roll and swap spaces with any racer instead.'],
+['oracle','Oracle','🔮',"Predicts its roll before rolling, and takes an extra turn if it's right."],
+['sludge','Sludge','🦠','Every other racer gets -1 to their main move.'],
+['sprinter','Sprinter','🏃','Gets +2 to its main move, but skips that move if it starts its turn alone in the lead.'],
+['jeerer','Jeerer','😝','Moves 2 whenever a racer ends their turn within 1 space of where they started.'],
+['roadblock','Roadblock','🚧','No one else can be on its space except at the Start. A racer that would land there goes to the space behind it instead.'],
+['mesmer','Mesmer','🌀','At the start of its turn, it can warp any racer to its space.'],
+['snail','Snail','🐌',"When another racer rolls a 1, that racer doesn't move and Snail moves 1."],
+['sidekick','Sidekick','🦸','Moves 2 whenever another racer rolls a 6.'],
+['hopscotch','Hopscotch','🐸','Skips over any space that has other racers on it.'],
+['stilts','Stilts','🦩','Can skip its roll and move 5 instead.'],
+['underdog','Underdog','🐶',"Gets 1 point chip at the start of its turn if it's alone in last place."],
+['chomper','Chomper','🦈','When it stops on a space with exactly one other racer, that racer is knocked out of the race and loses the points it earned this race.'],
+['conjurer','Conjurer','🎩','Can reroll its main move up to 2 times.'],
+['schemer','Schemer','🕵️',"On its first turn, it predicts who will win. If it's right, the race ends right away and Schemer finishes 2nd."],
+['host','Host','🎪','At the start of its turn, every racer moves 1 toward it, and it gets +1 to its main move for each other racer on its space.'],
+['booster','Booster','🚀','Can double its roll, but it trips when it does.'],
+['sweetheart','Sweetheart','💘','Moves 2 whenever a racer\'s own roll stops it on a space with exactly one other racer.'],
+['tagalong','Tagalong','🐾',"Moves 1 whenever another racer's power goes off."],
+['boulder','Boulder','🪨','Starts with 4 point chips. A roll of 6 sends it back to the Start and costs it 1 chip.'],
+['cutter','Cutter','✂️','Takes the next turn whenever anyone rolls a 1 for their main move.'],
+['pedant','Pedant','🧐',"Other racers have to land on the finish line exactly. If they would overshoot, they don't move."],
+['barnacle','Barnacle','🐚','When a racer starts a move from its space, it can move along with them.'],
+['crasher','Crasher','💥','At the start of its turn, it can warp to any space that has exactly 2 racers on it.'],
+['echo','Echo','🔁',"Before its race, it can pick one of the 2 most recent race winners and use that racer's powers."]
+].map(([id,name,em,text])=>({id,name,em,text}));
+const C=Object.fromEntries(CHARS.map(c=>[c.id,c]));
+/* extra abilities: not racers of their own, only for custom racers */
+const XP=[
+['seeder','Seeder','The first racer to pass it gets seeded. Every time that racer moves forward, Seeder moves 1.'],
+['jet','Jet','Once per race, instead of moving, it pushes the racer directly ahead back by its roll.'],
+['twodice','Twin Dice','Rolls 2 dice. On doubles it moves the total. Otherwise it uses the higher die.'],
+['gust','Gust','Once per race, at the start of its turn, it swaps the spaces of two other racers.'],
+['copyroll','Copy Roll','Instead of rolling, it can use the last roll another racer made.'],
+['dust','Dust Cloud','Once per race, the racer directly ahead rolls 2 dice and uses the lower one for its next move.'],
+['guardian','Guardian','Racers on its space (itself too) can\'t be tripped or pushed.'],
+['quake','Quake','Once per race, after it moves, it trips every racer within 2 spaces of where it lands.'],
+['wildcard','Wild Card','Once per race, it draws a random racer card from outside the race and uses that power for 1 turn.'],
+['confuse','Dizzy Spell','Once per race, the next racer to roll moves backward instead.'],
+['spores','Spores','Any racer that stops on its space trips.'],
+['puppeteer','Puppeteer','Once per race, it uses its roll to move another racer instead of itself.'],
+['jinx','Jinx','Once per race, it forces any racer to reroll its main move.'],
+['comeback','Comeback','After it gets back up from a trip, its next move gets +3.'],
+['grappler','Grappler','When its own roll stops it on a racer, it pushes them back 2 and goes back 1 itself.'],
+['lure','Lure','Once per turn, the first racer that would pass it stops on its space instead.'],
+['coil','Coil','To pass it, a racer has to move 3 or more. With a 1 or 2, it stops just behind.'],
+['strider','Strider','Always moves 5. Never rolls.'],
+['tripledice','Triple Dice','Rolls 3 dice and uses the middle one, then +1.'],
+['diver','Diver','Can skip a turn to dive, then moves 8 on its next turn.'],
+['shell','Shell','Can\'t be tripped, pushed, or knocked out.'],
+['shockwave','Shockwave','Once per race, at the start of its turn, it pushes every racer within 2 spaces back 2.'],
+['kaboom','Kaboom','Once per race, it and everyone on its space go back 3.'],
+['boomerang','Boomerang','Once per race, it trips a racer up to 6 spaces ahead.'],
+['daredevil','Daredevil','Before rolling, it can go all in: +3 to the roll, but a 1 or 2 crashes it back 2.'],
+['counter','Counter','Moves 2 whenever another racer\'s power targets it.'],
+['rebound','Rebound','When it would be pushed back, it moves forward that many spaces instead.'],
+['veto','Veto','Once per race, it shuts off another racer\'s power until Veto\'s next turn.'],
+['lullaby','Lullaby','Once per race, a racer on its space falls asleep and trips.'],
+['pincer','Pincer','When its own roll stops it on a racer, that racer gets -2 on its next move.'],
+['latebloomer','Late Bloomer','Moves 1 less (never below 1) until it reaches the halfway space (15). From there, +2 to every move.'],
+['evolver','Evolver','Starts with no power. Its first 6 makes it Blaze, its first 1 makes it Spark, and getting tripped or pushed makes it Tide, whichever comes first.'],
+['spiker','Spiker','Any racer it passes moves back 1.'],
+['slasher','Slasher','On a 6, it rolls again and adds it.'],
+['swoop','Swoop','Once per race, at the start of its turn, it jumps to 1 space behind the leader.'],
+['sleepy','Sleepy','On a 1 or 2 it falls asleep and doesn\'t move. Otherwise +2.'],
+['freezer','Freezer','Once per race, it freezes a racer, who loses its next turn.'],
+['cutonce','Cut In','Once per race, takes the next turn when anyone rolls a 1.'],
+['heatwave','Heat Wave','Once per race, every racer within 3 spaces ahead gets -2 on its next move.'],
+['bigsix','Big Six','When it rolls a 6, it moves 9 instead.'],
+['mindbend','Mind Bend','Once per race, it sets any racer\'s roll to any number.'],
+['shadow','Shadow','Has the power of the racer just ahead of it.']
+].map(([id,name,text])=>({id,name,text,em:'✨',xp:true}));
+const FORMS=[['blaze','Blaze','Each racer it passes is burned: -1 on every move until they pass it back.'],
+['spark','Spark','On a 6, it stuns (trips) every racer within 3 spaces of where it lands.'],
+['tide','Tide','Other racers\' powers can\'t target it.']].map(([id,name,text])=>({id,name,text,em:'✨',xp:true,form:true}));
+[...XP,...FORMS].forEach(x=>C[x.id]=x);
+const XP_IDS=XP.map(x=>x.id);
+/* cartoon racers: [body colour, body shape, mouth] */
+const LOOK={transmuter:['#8b5cf6',3,1],swampwitch:['#3fa34d',4,2],peel:['#ffd31a',1,0],zeppelin:['#ff6b6b',2,0],stampede:['#b5651d',3,2],hype:['#ff3d9a',0,3],trainer:['#ff7a1a',3,0],mimic:['#9aa5b1',0,1],gambler:['#17b890',3,1],fencer:['#4c6ef5',1,1],cocoon:['#b5dd4a',1,4],switcheroo:['#00b4d8',0,3],oracle:['#7048e8',0,4],sludge:['#6ab04c',4,2],sprinter:['#ff3b30',1,0],jeerer:['#ffa94d',0,2],roadblock:['#ff922b',3,1],mesmer:['#cc5de8',0,4],snail:['#e8b04b',2,4],sidekick:['#e03131',0,0],hopscotch:['#40c057',2,3],stilts:['#f783ac',1,0],underdog:['#c08457',0,4],chomper:['#1c7ed6',2,2],conjurer:['#5f3dc4',1,1],schemer:['#5c677d',3,1],host:['#f03e3e',0,0],booster:['#fa5252',1,3],sweetheart:['#ff6fae',0,0],tagalong:['#4dabf7',0,0],boulder:['#868e96',4,1],cutter:['#15aabf',3,2],pedant:['#3b5bdb',3,1],barnacle:['#20c997',4,4],crasher:['#f76707',4,3],echo:['#91a7ff',0,3]};
+function mix(h,t,k){const a=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),b=[1,3,5].map(i=>parseInt(t.slice(i,i+2),16));return '#'+a.map((v,i)=>Math.round(v+(b[i]-v)*k).toString(16).padStart(2,'0')).join('')}
+
+const K='#1b1b1b',S=`stroke="${K}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"`;
+const spiral=(x,y)=>`<path d="M${x},${y} m0,0 a1.5,1.5 0 1 1 3,0 a3,3 0 1 1 -6,0 a4.5,4.5 0 1 1 9,0 a6,6 0 1 1 -12,0" fill="none" stroke="${K}" stroke-width="1.6"/>`;
+const tophat=(t,c,band)=>`<rect x="36" y="${t-26}" width="28" height="24" rx="2" fill="${c}" ${S}/><rect x="36" y="${t-10}" width="28" height="6" fill="${band}" ${S}/><ellipse cx="50" cy="${t-2}" rx="23" ry="5" fill="${c}" ${S}/>`;
+const mask=(ey,c)=>`<path d="M26,${ey-8} Q50,${ey-14} 74,${ey-8} L74,${ey+6} Q50,${ey+12} 26,${ey+6} Z" fill="${c}" ${S}/><circle cx="39" cy="${ey}" r="7" fill="#fff" stroke="${K}" stroke-width="2"/><circle cx="61" cy="${ey}" r="7" fill="#fff" stroke="${K}" stroke-width="2"/><circle cx="41" cy="${ey+1}" r="3.6" fill="${K}"/><circle cx="63" cy="${ey+1}" r="3.6" fill="${K}"/>`;
+const FEAT={
+ transmuter:(t)=>['',`<path d="M45,${t-24} h10 v9 l9,14 q2,4 -3,4 h-22 q-5,0 -3,-4 l9,-14 z" fill="#e8f7ff" ${S}/><path d="M39,${t-6} h22 l3,4 q1,2 -2,2 h-24 q-3,0 -2,-2 z" fill="#7CFC00"/><circle cx="48" cy="${t-11}" r="2" fill="#7CFC00"/><circle cx="53" cy="${t-16}" r="1.5" fill="#7CFC00"/><rect x="43" y="${t-28}" width="14" height="5" rx="2" fill="#b5651d" ${S}/>`],
+ swampwitch:(t)=>['',`<ellipse cx="50" cy="${t+2}" rx="30" ry="6" fill="#2b2140" ${S}/><path d="M33,${t+1} Q46,${t-10} 50,${t-36} Q58,${t-30} 60,${t-26} Q54,${t-24} 56,${t-10} Q60,${t-2} 67,${t+1} Z" fill="#2b2140" ${S}/><rect x="36" y="${t-6}" width="27" height="5" fill="#a3e635"/>`],
+ peel:(t)=>['',`<path d="M50,${t+2} Q30,${t+4} 22,${t+22} Q36,${t+12} 46,${t+12} Z" fill="#ffe066" ${S}/><path d="M50,${t+2} Q70,${t+4} 78,${t+22} Q64,${t+12} 54,${t+12} Z" fill="#ffe066" ${S}/><path d="M47,${t+3} L50,${t-8} L53,${t+3}" fill="#6b4f1d" ${S}/>`],
+ zeppelin:(t)=>[`<path d="M10,58 L-2,46 L-2,72 Z" fill="#d9480f" ${S}/>`,`<rect x="48" y="${t-12}" width="4" height="12" fill="#555" ${S}/><ellipse cx="38" cy="${t-13}" rx="12" ry="3.5" fill="#ffd43b" ${S}/><ellipse cx="62" cy="${t-13}" rx="12" ry="3.5" fill="#ffd43b" ${S}/><circle cx="50" cy="${t-13}" r="3.5" fill="#e03131" ${S}/><path d="M25,70 Q50,78 75,70" fill="none" stroke="#fff" stroke-width="3" opacity=".6"/>`],
+ stampede:(t)=>['',`<path d="M30,${t+10} Q12,${t+6} 14,${t-14} Q22,${t-2} 36,${t+2} Z" fill="#fff3d6" ${S}/><path d="M70,${t+10} Q88,${t+6} 86,${t-14} Q78,${t-2} 64,${t+2} Z" fill="#fff3d6" ${S}/><circle cx="50" cy="${t+44}" r="5" fill="none" stroke="#ffd43b" stroke-width="3"/><path d="M38,${t+2} q6,-8 12,0 q6,-8 12,0" fill="${K}" opacity=".7"/>`],
+ hype:(t)=>['',`<path d="M38,${t+3} L50,${t-28} L62,${t+3} Z" fill="#ffd43b" ${S}/><path d="M42,${t-8} L58,${t-8} M46,${t-18} L55,${t-18}" stroke="#ff3d9a" stroke-width="4"/><circle cx="50" cy="${t-30}" r="5" fill="#4dabf7" ${S}/><path d="M84,52 l10,-6 v20 l-10,-6 z" fill="#fff" ${S}/><rect x="78" y="54" width="7" height="8" fill="#ffd43b" ${S}/>`],
+ trainer:(t,ey)=>['',`<rect x="22" y="${ey-17}" width="56" height="7" rx="3" fill="#fff" ${S}/><rect x="22" y="${ey-17}" width="56" height="3" fill="#e03131"/><path d="M50,${ey+22} L44,${ey+32}" stroke="${K}" stroke-width="2"/><rect x="36" y="${ey+30}" width="10" height="6" rx="3" fill="#adb5bd" ${S}/>`],
+ mimic:(t,ey)=>['',`${mask(ey,'#fff')}<text x="50" y="${t-4}" font-size="20" font-weight="900" text-anchor="middle" fill="#fff" stroke="${K}" stroke-width="1.5">?</text>`],
+ gambler:(t,ey)=>['',`<path d="M24,${ey-12} Q50,${ey-30} 76,${ey-12} Q50,${ey-18} 24,${ey-12} Z" fill="#2f9e44" ${S}/><path d="M22,${ey-11} Q50,${ey-2} 82,${ey-14} Q60,${ey-14} 22,${ey-11} Z" fill="#69db7c" opacity=".9" ${S}/><rect x="70" y="${ey+18}" width="14" height="14" rx="3" fill="#fff" ${S} transform="rotate(15 77 ${ey+25})"/><circle cx="74" cy="${ey+22}" r="1.6" fill="${K}"/><circle cx="79" cy="${ey+28}" r="1.6" fill="${K}"/>`],
+ fencer:(t,ey)=>[`<path d="M88,${ey+40} L98,${ey-30}" stroke="#ced4da" stroke-width="3"/>`,`<path d="M80,${ey+30} q10,-6 16,2" fill="none" stroke="#fab005" stroke-width="4"/><circle cx="86" cy="${ey+36}" r="4" fill="#fab005" ${S}/><path d="M28,${ey-6} Q50,${ey-12} 72,${ey-6}" fill="none" stroke="#fff" stroke-width="3"/><path d="M50,${t+2} v-8" stroke="#fff" stroke-width="3"/>`],
+ cocoon:(t)=>['',`<path d="M22,${t+22} Q50,${t+14} 78,${t+28} M20,${t+48} Q50,${t+40} 80,${t+52} M24,${t+64} Q50,${t+58} 76,${t+66}" fill="none" stroke="#fff" stroke-width="3.5" opacity=".85"/><path d="M44,${t+1} Q40,${t-12} 34,${t-14} M56,${t+1} Q60,${t-12} 66,${t-14}" fill="none" ${S}/><circle cx="34" cy="${t-14}" r="3" fill="${K}"/><circle cx="66" cy="${t-14}" r="3" fill="${K}"/>`],
+ switcheroo:(t,ey,my)=>['',`<path d="M38,${my+14} a12,8 0 0 1 22,-2" fill="none" stroke="#fff" stroke-width="3.5"/><path d="M58,${my+8} l4,5 l-6,2 z" fill="#fff"/><path d="M62,${my+18} a12,8 0 0 1 -22,2" fill="none" stroke="#ffd43b" stroke-width="3.5"/><path d="M42,${my+24} l-4,-5 l6,-2 z" fill="#ffd43b"/><path d="M38,${t+2} Q44,${t-14} 50,${t+1} Q56,${t-14} 62,${t+2}" fill="#ffd43b" ${S}/>`],
+ oracle:(t,ey)=>['',`<path d="M24,${ey-12} Q24,${t-16} 50,${t-18} Q76,${t-16} 76,${ey-12} Q50,${ey-20} 24,${ey-12} Z" fill="#f8f0fc" ${S}/><path d="M30,${t-2} Q50,${t+6} 70,${t-2}" fill="none" stroke="#be4bdb" stroke-width="2.5"/><path d="M50,${ey-24} l5,6 l-5,6 l-5,-6 z" fill="#20c997" ${S}/><circle cx="82" cy="78" r="11" fill="#d0ebff" ${S}/><ellipse cx="79" cy="74" rx="4" ry="2.5" fill="#fff"/><rect x="74" y="88" width="16" height="5" rx="2" fill="#845ef7" ${S}/>`],
+ sludge:(t)=>['',`<path d="M24,${t+30} q-2,10 2,14 q4,-4 2,-14 z M70,${t+24} q-2,12 3,16 q4,-5 1,-16 z M46,${t+66} q-1,8 3,12 q4,-4 1,-12 z" fill="#94d82d" ${S}/><circle cx="36" cy="${t+10}" r="3" fill="#d8f5a2"/><circle cx="62" cy="${t+6}" r="2" fill="#d8f5a2"/><circle cx="70" cy="${t-6}" r="4" fill="#94d82d" ${S}/>`],
+ sprinter:(t,ey)=>[`<path d="M8,50 h12 M2,62 h16 M8,74 h12" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".9"/>`,`<rect x="24" y="${ey-17}" width="54" height="7" rx="3" fill="#ffd43b" ${S}/><path d="M24,${ey-14} L10,${ey-22} L12,${ey-10} Z" fill="#ffd43b" ${S}/><text x="50" y="${ey+34}" font-size="11" font-weight="900" text-anchor="middle" fill="#fff" stroke="${K}" stroke-width=".8">1</text>`],
+ jeerer:(t,ey,my)=>['',`<path d="M46,${my+4} q4,14 9,2 z" fill="#ff6b9d" ${S}/><path d="M30,${ey-14} l12,4 M70,${ey-14} l-12,4" stroke="${K}" stroke-width="3" stroke-linecap="round"/><path d="M14,${my} l8,-4 v8 z M86,${my} l-8,-4 v8z" fill="#fff" ${S}/>`],
+ roadblock:(t)=>['',`<rect x="17" y="${t+38}" width="66" height="14" fill="#fff" ${S}/><path d="M23,${t+52} l10,-14 h8 l-10,14 z M41,${t+52} l10,-14 h8 l-10,14 z M59,${t+52} l10,-14 h8 l-10,14 z" fill="#e8590c"/><path d="M42,${t+1} L46,${t-12} h8 L58,${t+1}" fill="#ff922b" ${S}/><circle cx="50" cy="${t-14}" r="3.5" fill="#ffd43b" ${S}/>`],
+ mesmer:(t,ey)=>['',`<circle cx="39" cy="${ey}" r="8" fill="#fff"/><circle cx="61" cy="${ey}" r="8" fill="#fff"/>${spiral(37.5,ey)}${spiral(59.5,ey)}<path d="M84,${t+8} l6,6 M80,${t+18} q8,8 2,18" fill="none" stroke="#e599f7" stroke-width="3"/><circle cx="86" cy="${t+44}" r="6" fill="#fcc419" ${S}/><path d="M86,${t+38} L78,${t+20}" stroke="${K}" stroke-width="1.5"/>`],
+ snail:(t,ey)=>[`<circle cx="26" cy="54" r="22" fill="#f08c00" ${S}/><path d="M26,54 m0,0 a3,3 0 1 1 6,0 a7,7 0 1 1 -14,0 a11,11 0 1 1 22,0 a15,15 0 1 1 -30,0" fill="none" stroke="#7a3e00" stroke-width="2.5"/>`,`<path d="M42,${t+2} L38,${t-14} M58,${t+2} L62,${t-14}" ${S}/><circle cx="38" cy="${t-15}" r="3.5" fill="${K}"/><circle cx="62" cy="${t-15}" r="3.5" fill="${K}"/>`],
+ sidekick:(t,ey)=>[`<path d="M24,${ey+2} Q4,70 12,96 L88,96 Q96,70 76,${ey+2} Z" fill="#1971c2" ${S}/>`,`${mask(ey,'#1971c2')}<path d="M44,${ey+26} l6,-7 l6,7 l-6,7 z" fill="#ffd43b" ${S}/>`],
+ hopscotch:(t,ey)=>['',`<circle cx="36" cy="${t+4}" r="11" fill="#69db7c" ${S}/><circle cx="64" cy="${t+4}" r="11" fill="#69db7c" ${S}/><circle cx="36" cy="${t+4}" r="7" fill="#fff"/><circle cx="64" cy="${t+4}" r="7" fill="#fff"/><circle cx="38" cy="${t+5}" r="3.5" fill="${K}"/><circle cx="66" cy="${t+5}" r="3.5" fill="${K}"/><path d="M30,95 l-4,6 l6,0 M70,95 l4,6 l-6,0" fill="none" stroke="#2b8a3e" stroke-width="3"/>`],
+ stilts:(t)=>[`<rect x="32" y="56" width="7" height="58" rx="2" fill="#c08457" ${S}/><rect x="61" y="56" width="7" height="58" rx="2" fill="#c08457" ${S}/>`,`<path d="M38,${t+4} Q50,${t-22} 62,${t+4}" fill="#fff" ${S}/><path d="M38,${t+4} Q50,${t-8} 62,${t+4}" fill="#e64980"/><circle cx="50" cy="${t-12}" r="3" fill="#fff" ${S}/>`],
+ underdog:(t,ey)=>['',`<path d="M24,${t+8} Q8,${t+12} 14,${t+40} Q22,${t+36} 28,${t+20} Z" fill="#7a4b26" ${S}/><path d="M76,${t+8} Q92,${t+12} 86,${t+40} Q78,${t+36} 72,${t+20} Z" fill="#7a4b26" ${S}/><ellipse cx="50" cy="${ey+12}" rx="5" ry="3.5" fill="${K}"/><rect x="58" y="${ey-18}" width="14" height="5" rx="2" fill="#fff" ${S} transform="rotate(-20 65 ${ey-16})"/>`],
+ chomper:(t,ey,my)=>['',`<path d="M44,${t+4} L54,${t-22} L64,${t+6} Z" fill="#1864ab" ${S}/><path d="M30,${my-4} L70,${my-4} Q50,${my+14} 30,${my-4} Z" fill="#8a1c35" ${S}/><path d="M32,${my-4} l4,6 l4,-6 l4,6 l4,-6 l4,6 l4,-6 l4,6 l4,-6 l4,6 l2,-6" fill="#fff" stroke="${K}" stroke-width="1.2"/><path d="M78,${ey+14} q4,4 0,8 M74,${ey+16} q3,3 0,6" fill="none" stroke="${K}" stroke-width="2"/>`],
+ conjurer:(t)=>['',`${tophat(t,'#212529','#be4bdb')}<path d="M78,${t+44} L94,${t+20}" stroke="${K}" stroke-width="4" stroke-linecap="round"/><path d="M92,${t+22} L96,${t+16}" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M90,${t+6} l2,5 5,1 -5,2 -2,5 -2,-5 -5,-2 5,-1 z" fill="#ffd43b"/>`],
+ schemer:(t,ey)=>['',`<ellipse cx="50" cy="${t+2}" rx="30" ry="6" fill="#5c4033" ${S}/><path d="M32,${t+1} Q32,${t-20} 50,${t-20} Q68,${t-20} 68,${t+1} Z" fill="#5c4033" ${S}/><path d="M42,${t-19} Q50,${t-12} 58,${t-19}" fill="none" ${S}/><rect x="32" y="${t-6}" width="36" height="5" fill="#212529"/><circle cx="61" cy="${ey}" r="11" fill="none" stroke="#fab005" stroke-width="2.5"/><path d="M72,${ey} q6,10 2,22" fill="none" stroke="#fab005" stroke-width="1.5"/><path d="M30,${ey-13} l14,2" stroke="${K}" stroke-width="3" stroke-linecap="round"/>`],
+ host:(t,ey,my)=>['',`${tophat(t,'#c92a2a','#fcc419')}<path d="M50,${my+12} l-12,-7 v14 z M50,${my+12} l12,-7 v14 z" fill="#fcc419" ${S}/><circle cx="50" cy="${my+12}" r="3" fill="#c92a2a" ${S}/><path d="M22,${my} q-10,-12 -4,-24" fill="none" ${S}/>`],
+ booster:(t)=>[`<rect x="-2" y="40" width="22" height="34" rx="9" fill="#dee2e6" ${S}/><path d="M-2,74 l4,16 l7,-10 l7,10 l4,-16 z" fill="#ff922b" ${S}/><path d="M4,74 l5,10 l5,-10 z" fill="#ffd43b"/><path d="M-2,50 l-6,10 h6 z" fill="#e03131" ${S}/>`,`<rect x="28" y="${t+6}" width="44" height="12" rx="6" fill="#74c0fc" ${S}/><path d="M30,${t+12} h40" stroke="#fff" stroke-width="2" opacity=".7"/>`],
+ sweetheart:(t,ey)=>['',`<path d="M44,${t+2} Q40,${t-10} 34,${t-14} M56,${t+2} Q60,${t-10} 66,${t-14}" fill="none" ${S}/><path d="M34,${t-12} c-3,-6 -11,-3 -7,3 l7,6 l7,-6 c4,-6 -4,-9 -7,-3 z" fill="#f03e3e" ${S}/><path d="M66,${t-12} c-3,-6 -11,-3 -7,3 l7,6 l7,-6 c4,-6 -4,-9 -7,-3 z" fill="#f03e3e" ${S}/><path d="M31,${ey+10} c-2,-4 -7,-2 -5,2 l5,4 l5,-4 c2,-4 -3,-6 -5,-2 z M69,${ey+10} c-2,-4 -7,-2 -5,2 l5,4 l5,-4 c2,-4 -3,-6 -5,-2 z" fill="#ff8fab"/>`],
+ tagalong:(t)=>[`<path d="M14,62 L34,${t-4}" stroke="#8d5524" stroke-width="4" stroke-linecap="round"/><circle cx="32" cy="${t-8}" r="11" fill="#e03131" ${S}/><circle cx="28" cy="${t-11}" r="1.8" fill="#fff"/><circle cx="35" cy="${t-5}" r="1.8" fill="#fff"/>`,`<path d="M60,${t+3} q4,-14 14,-12 q-2,10 -10,14" fill="#4dabf7" ${S}/><path d="M80,74 q14,-4 12,-16" fill="none" stroke="${K}" stroke-width="3" stroke-linecap="round"/>`],
+ boulder:(t)=>['',`<path d="M30,${t+20} l8,8 l-3,10 M66,${t+42} l-6,8 l4,8 M50,${t+60} l6,4" fill="none" stroke="#495057" stroke-width="2.5" stroke-linecap="round"/><path d="M34,${t+3} q8,-8 16,-2 q8,-8 18,0 q-6,6 -16,4 q-10,4 -18,-2 z" fill="#69db7c" ${S}/>`],
+ cutter:(t)=>['',`<path d="M38,${t+4} L60,${t-26}" stroke="#ced4da" stroke-width="6" stroke-linecap="round"/><path d="M62,${t+4} L40,${t-26}" stroke="#adb5bd" stroke-width="6" stroke-linecap="round"/><path d="M38,${t+4} L60,${t-26} M62,${t+4} L40,${t-26}" stroke="${K}" stroke-width="1.2"/><circle cx="50" cy="${t-11}" r="3" fill="#495057"/><circle cx="34" cy="${t+8}" r="6" fill="none" stroke="#e03131" stroke-width="3.5"/><circle cx="66" cy="${t+8}" r="6" fill="none" stroke="#e03131" stroke-width="3.5"/>`],
+ pedant:(t,ey)=>['',`<circle cx="39" cy="${ey}" r="11" fill="none" stroke="${K}" stroke-width="3"/><circle cx="61" cy="${ey}" r="11" fill="none" stroke="${K}" stroke-width="3"/><path d="M50,${ey} h0" stroke="${K}" stroke-width="3"/><path d="M28,${ey} h-8 M72,${ey} h8" stroke="${K}" stroke-width="3"/><path d="M26,${t-6} L50,${t-16} L74,${t-6} L50,${t+4} Z" fill="#212529" ${S}/><rect x="38" y="${t-4}" width="24" height="8" fill="#212529" ${S}/><path d="M72,${t-6} v14" stroke="#fcc419" stroke-width="2.5"/><circle cx="72" cy="${t+9}" r="2.5" fill="#fcc419"/>`],
+ barnacle:(t)=>['',`<path d="M24,${t+44} l6,-12 l6,12 z M62,${t+22} l6,-12 l6,12 z M58,${t+60} l5,-10 l5,10 z M36,${t+8} l5,-10 l5,10 z" fill="#f1f3f5" ${S}/><path d="M30,${t+42} v-6 M68,${t+20} v-6 M63,${t+58} v-5 M41,${t+6} v-5" stroke="#868e96" stroke-width="1.5"/>`],
+ crasher:(t,ey)=>['',`<path d="M20,${ey-6} Q20,${t-10} 50,${t-12} Q80,${t-10} 80,${ey-6} Z" fill="#fff" ${S}/><path d="M46,${t-11} h8 v${ey-t+5} h-8 z" fill="#f76707"/><path d="M20,${ey-6} h60" ${S}/><path d="M14,${t+6} l2,-6 2,6 6,1 -5,3 1,6 -4,-4 -5,3 1,-6 -4,-3 z M84,${t-2} l2,-5 2,5 5,1 -4,3 1,5 -4,-3 -4,3 1,-5 -4,-3z" fill="#ffd43b" ${S}/>`],
+ echo:(t,ey)=>['',`<path d="M16,${ey-10} q-8,14 0,28 M8,${ey-16} q-12,20 0,40 M84,${ey-10} q8,14 0,28 M92,${ey-16} q12,20 0,40" fill="none" stroke="#5c7cfa" stroke-width="3" stroke-linecap="round"/><rect x="34" y="${t-6}" width="32" height="7" rx="3" fill="#495057" ${S}/><circle cx="30" cy="${t+6}" r="6" fill="#495057" ${S}/><circle cx="70" cy="${t+6}" r="6" fill="#495057" ${S}/>`]
+};
+const AVC={};
+// badge behind each racer: a bright colour from the opposite side of the colour wheel, so the racer pops
+function badgeCol(h){const [r,g,b]=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255),mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;
+  let hu=0;if(d){hu=mx===r?((g-b)/d)%6:mx===g?(b-r)/d+2:(r-g)/d+4;hu*=60}
+  return d<.12?'hsl(48,95%,68%)':`hsl(${Math.round(hu+150)%360},85%,74%)`}
+function avatarSvg(id){
+  if(AVC[id])return AVC[id];
+  if(C[id]&&C[id].custom){const c=C[id];return AVC[id]=customSvg(c.img,LOOK[id][0],c.cut,c.sc||1,c.dx||0,c.dy||0,c.round)}
+  const [col,shape,mouth]=LOOK[id];const dk='#1b1b1b',ol=`stroke="${dk}" stroke-width="4" stroke-linejoin="round"`;
+  const top=[28,22,40,32,27][shape],ey=[52,48,60,54,55][shape],my=ey+15;
+  let body;
+  if(shape===0)body=`<circle cx="50" cy="60" r="32"`;
+  else if(shape===1)body=`<ellipse cx="50" cy="58" rx="27" ry="36"`;
+  else if(shape===2)body=`<ellipse cx="50" cy="66" rx="38" ry="26"`;
+  else if(shape===3)body=`<rect x="20" y="32" width="60" height="58" rx="20"`;
+  else{const pts=[];for(let i=0;i<20;i++){const a=i/20*Math.PI*2,r=i%2?29:35;pts.push((50+Math.cos(a)*r).toFixed(1)+','+(61+Math.sin(a)*r).toFixed(1))}body=`<polygon points="${pts.join(' ')}"`}
+  const feet=mix(col,'#000000',.45),badge=badgeCol(col),shade=mix(col,'#000000',.18);
+  const [fb,ff]=FEAT[id]?FEAT[id](top,ey,my,col):['',''];
+  const eye=x=>`<circle cx="${x}" cy="${ey}" r="9" fill="#fff" stroke="${dk}" stroke-width="2.5"/><circle cx="${x+2.5}" cy="${ey+1}" r="4.6" fill="${dk}"/><circle cx="${x+4}" cy="${ey-1}" r="1.6" fill="#fff"/>`+(mouth===4?`<path d="M${x-10},${ey-1} A10,10 0 0 1 ${x+10},${ey-1} Z" fill="${mix(col,'#000000',.15)}" stroke="${dk}" stroke-width="2.5"/>`:'');
+  const M=[`<path d="M39,${my-2} Q50,${my+12} 61,${my-2} Z" fill="#8a1c35" stroke="${dk}" stroke-width="2.5" stroke-linejoin="round"/><path d="M45,${my+4} Q50,${my+8} 55,${my+4}" fill="#ff8fa3"/>`,
+    `<path d="M41,${my} Q52,${my+7} 60,${my-3}" fill="none" stroke="${dk}" stroke-width="3" stroke-linecap="round"/>`,
+    `<path d="M37,${my-3} L63,${my-3} Q50,${my+13} 37,${my-3} Z" fill="#8a1c35" stroke="${dk}" stroke-width="2.5" stroke-linejoin="round"/><path d="M40,${my-2} L60,${my-2} L58,${my+2} L42,${my+2} Z" fill="#fff"/>`,
+    `<ellipse cx="50" cy="${my+1}" rx="5" ry="6.5" fill="#8a1c35" stroke="${dk}" stroke-width="2.5"/>`,
+    `<path d="M44,${my} Q50,${my+6} 56,${my}" fill="none" stroke="${dk}" stroke-width="3" stroke-linecap="round"/>`][mouth];
+  const svg=`<svg viewBox="-6 -14 112 116" aria-hidden="true">`+
+    `<circle cx="50" cy="57" r="43" fill="${badge}" stroke="${dk}" stroke-width="4.5"/>`+
+    `<ellipse cx="38" cy="93" rx="10" ry="5.5" fill="${feet}" ${ol}/><ellipse cx="62" cy="93" rx="10" ry="5.5" fill="${feet}" ${ol}/>`+
+    fb+`${body} fill="${col}" ${ol}/>`+
+    `<ellipse cx="36" cy="${top+11}" rx="9" ry="4.5" fill="#fff" opacity=".55" transform="rotate(-28 36 ${top+11})"/>`+
+    `<ellipse cx="31" cy="${ey+11}" rx="5.5" ry="3.2" fill="#ff5c8a" opacity=".5"/><ellipse cx="69" cy="${ey+11}" rx="5.5" ry="3.2" fill="#ff5c8a" opacity=".5"/>`+
+    eye(39)+eye(61)+M+ff+`</svg>`;
+  return AVC[id]=svg;
+}
+/* ---------- custom racers: made in the app, saved in this browser ---------- */
+const BASE_IDS=CHARS.map(c=>c.id);
+const ALL_POW=[...BASE_IDS,...XP_IDS];
+const pw=id=>(C[id]&&C[id].power)||id; // which built-in power a racer uses
+// sc = picture size (1 = normal), dx/dy = nudge in badge units (badge is 86 wide)
+function customSvg(img,col,cut,sc=1,dx=0,dy=0,round=false){
+  const ring=`<circle cx="50" cy="57" r="43" fill="${col}" stroke="#1b1b1b" stroke-width="4.5"/>`;
+  const box=(cx,cy,w)=>{const W=w*sc;return `x="${(cx+dx-W/2).toFixed(1)}" y="${(cy+dy-W/2).toFixed(1)}" width="${W.toFixed(1)}" height="${W.toFixed(1)}"`};
+  if(cut)return `<svg viewBox="4 11 92 92" aria-hidden="true">${ring}<image href="${img}" ${box(50,57,92)} preserveAspectRatio="xMidYMid meet"/></svg>`;
+  const cp='cp'+Math.random().toString(36).slice(2,9);
+  return `<svg viewBox="4 11 92 92" aria-hidden="true"><defs><clipPath id="${cp}"><circle cx="50" cy="57" r="41"/></clipPath></defs>${ring}<image href="${img}" ${box(50,57,round?86:82)} preserveAspectRatio="xMidYMid slice" clip-path="url(#${cp})"/><circle cx="50" cy="57" r="43" fill="none" stroke="#1b1b1b" stroke-width="4.5"/></svg>`}
+let customs=[];
+function addToRoster(cu){const b=C[cu.power];const lbl=cu.move?esc(cu.move):'';const c={id:cu.id,name:cu.name,em:'⭐',power:cu.power,img:cu.img,cut:cu.cut,round:!!cu.round,sc:cu.sc||1,dx:cu.dx||0,dy:cu.dy||0,custom:true,move:cu.move||'',forms:cu.forms||null,text:lbl?`${lbl} (${b.name}): ${b.text}`:b.xp?`${b.name}: ${b.text}`:`${b.name}'s power: ${b.text}`};
+  const k=CHARS.findIndex(x=>x.id===cu.id);if(k>=0)CHARS[k]=c;else CHARS.push(c);C[cu.id]=c;LOOK[cu.id]=[cu.color,0,0];delete AVC[cu.id]}
+function dropFromRoster(id){const k=CHARS.findIndex(x=>x.id===id);if(k>=0)CHARS.splice(k,1);delete C[id];delete LOOK[id];delete AVC[id]}
+let storeOff=false;
+/* set many custom racers' abilities from pasted lines like "Rocky - Boulder" */
+function applyAbilities(text){const norm=t=>t.toLowerCase().replace(/[^a-z0-9]/g,'');
+  const base=ALL_POW.map(id=>C[id]);let done=0;const miss=[],bad=[];
+  // Showdown-style blocks ("Name @ Item" / "Ability: X" / "- Move") and one-line "Name - Ability - Move" entries
+  const rows=[],SEP=/\s*(?:→|->|=>|:|=|–|—|\t|\s-\s|\|)\s*/;let cur=null;
+  const push=()=>{if(cur)rows.push({raw:cur.raw,forms:cur.forms,m:[cur.name,cur.ab||''].concat(cur.mv?[cur.mv]:[])});cur=null};
+  for(const line of text.split(/\r?\n/)){const t=line.trim();if(!t)continue;
+    if(/^ability\s*:/i.test(t)){if(cur)cur.ab=t.replace(/^ability\s*:\s*/i,'');else rows.push({raw:t,m:[]})}
+    else if(/^-\s*\S/.test(t)||/^(move|nickname)\s*:/i.test(t)){if(cur&&!cur.mv)cur.mv=t.replace(/^-\s*|^(move|nickname)\s*:\s*/i,'')}
+    else if(/^(blaze|spark|tide|before)\s*:/i.test(t)){if(cur){const k=t.split(':')[0].trim().toLowerCase();(cur.forms||(cur.forms={}))[k==='before'?'early':k]=t.replace(/^[^:]*:\s*/,'').replace(/[<>&"'`\\]/g,'').trim().slice(0,18)}}
+    else if(/^(evs|ivs|level|tera type|shiny|happiness|gigantamax|dynamax level)\s*:|\snature$/i.test(t)){}
+    else{push();const m=t.split(SEP).filter(Boolean);
+      if(m.length>=2)rows.push({raw:t,m});else cur={raw:t,name:t.replace(/\s*@.*$/,'').replace(/\s*\([^)]*\)\s*$/,'').trim()}}}
+  push();
+  for(const {raw:t,m,forms} of rows){if(m.length<2||!m[1]){bad.push(t);continue}
+    const who=norm(m[0]),ab=norm(m[1]),nick=m[2]?m[2].replace(/[<>&"'`\\]/g,'').trim().slice(0,24):null;
+    const cu=customs.find(c=>norm(c.name)===who);if(!cu){miss.push(m[0]);continue}
+    const b=base.find(c=>norm(c.name)===ab)||(ab.length>=3?base.find(c=>norm(c.name).startsWith(ab)):null);if(!b){bad.push(t);continue}
+    cu.power=b.id;if(nick!=null)cu.move=nick;if(forms)cu.forms=forms;addToRoster(cu);done++}
+  if(done)saveCustoms();
+  return `Set ${done} abilit${done===1?'y':'ies'}.`+(miss.length?` No custom racer called: ${miss.map(esc).join(', ')}.`:'')+(bad.length?` Couldn't read: ${bad.map(esc).join('; ')}.`:'')}
+function exportAbilities(){return customs.map(c=>`${c.name}\nAbility: ${C[c.power].name}`+(c.move?`\n- ${c.move}`:'')+((FORM_KEYS[c.power]||[]).filter(([k])=>c.forms&&c.forms[k]).map(([k,l])=>`\n${l}: ${c.forms[k]}`).join(''))).join('\n\n')}
+function saveCustoms(){try{localStorage.setItem('tsd-custom',JSON.stringify(customs));return 'ok'}catch(e){return /quota/i.test(e.name+e.message)?'full':(storeOff=true,'off')}}
+try{const v=JSON.parse(localStorage.getItem('tsd-custom')||'[]');if(Array.isArray(v))customs=v.filter(cu=>cu&&cu.id&&cu.name&&cu.img&&ALL_POW.includes(cu.power))}catch(e){}
+customs.forEach(addToRoster);
+const E=(id,size=24)=>`<span class="av" style="width:${size}px;height:${size}px" title="${C[id].name}">${avatarSvg(id)}</span>`;
+let FIN=30,CORNERS=[],CORNER2=16,MAP=null;
+const MAPS={
+  classic:{name:'Classic Loop',desc:'30 spaces after Start. Just racers and their powers.',spec:{}},
+  bonus:{name:'Bonus Boulevard',desc:'Boost spaces push you forward, slip spaces push you back, faint spaces make you lose a turn, stars give +1 point. New layout every game.',
+    spec:{},tiles:[['f',2],['f',2],['b',2],['b',2],['b',2],['z'],['z'],['z'],['z'],['s'],['s']]},
+  route:{name:'Wild Route',desc:'From a little town through meadow, forest, cave and up the mountain. Tall grass hides wild encounters; cottages let you rest. New layout every game.',
+    spec:{},zones:true,tiles:[['g'],['g'],['g'],['g'],['g'],['g'],['g'],['g'],['g'],['g'],['r'],['r']]}
+};
+// zones along Wild Route: 1 meadow, 2 forest, 3 cave, 4 mountain
+const zoneOf=i=>i<=9?1:i<=16?2:i<=25?3:4;
+let mapId='classic';
+// maps with special tiles get a fresh layout every game: same mix of tiles, new spots.
+function shuffleSpecials(id){
+  const tiles=MAPS[id].tiles;if(!tiles)return;
+  let spots;
+  do{spots=shuffle(Array.from({length:27},(_,i)=>i+2)).slice(0,tiles.length).sort((x,y)=>x-y)}
+  while(spots.some((p,i)=>i>=2&&spots[i-2]===p-2)); // no 3 special spaces in a row
+  const order=shuffle(tiles.slice());const spec={};spots.forEach((p,i)=>spec[p]=order[i]);MAPS[id].spec=spec;
+}
+const COLORS=['#e63946','#1d6fe0','#f2a900','#2a9d4b','#8e44ad','#f37021'];
+const $=id=>document.getElementById(id);
+function esc(s){return String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]))}
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const d6=()=>1+Math.floor(Math.random()*6);
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+
+var NET={on:false,host:false};
+let G=null; // game state
+let speed=1;
+$('speed').onchange=e=>speed=+e.target.value;
+const wait=ms=>new Promise(r=>setTimeout(r,ms*speed));
+
+/* ---------- board ---------- */
+/* track runs clockwise around the edge of an 11 x 7 grid: 31 squares (Start + 30) */
+const GW=11,GH=7;
+function cellPos(i){const W=GW,H=GH;if(i<W)return{r:0,c:i};if(i<W+H-1)return{r:i-(W-1),c:W-1};if(i<2*W+H-2)return{r:H-1,c:(W-1)-(i-(W+H-2))};return{r:(H-1)-(i-(2*W+H-3)),c:0}}
+let cells=[];
+function buildBoard(){
+  MAP=MAPS[mapId];FIN=30;CORNERS=[GW-1,GW+GH-2,2*GW+GH-3];CORNER2=CORNERS[1];
+  const bd=$('board');bd.querySelectorAll('.cell').forEach(c=>c.remove());cells=[];
+  bd.style.gridTemplateColumns=`repeat(${GW},minmax(0,1fr))`;
+  const ce=bd.querySelector('.center');ce.style.gridColumn=`2/${GW}`;ce.style.gridRow=`2/${GH}`;
+  for(let i=0;i<=FIN;i++){const d=document.createElement('div');const p=cellPos(i);const sp=MAP.spec[i];
+    d.className='cell'+(i===0?' start':i===FIN?' finish':'')+(CORNERS.includes(i)?' corner':'')+(i===CORNER2?' c2':'')+(sp?' sp-'+sp[0]:'')+(MAP.zones&&i>0&&i<FIN&&!sp?' z'+zoneOf(i):'');
+    d.style.gridRow=p.r+1;d.style.gridColumn=p.c+1;
+    const side=i%2?'l':'r';
+    const deco=i===0?'<span class="town">🏡</span>':i===FIN?'<svg class="emblem" viewBox="0 0 20 22" aria-hidden="true"><path d="M10,1 L19,5 L18,14 Q15,19 10,21 Q5,19 2,14 L1,5 Z" fill="#ffd43b" stroke="#1b1b1b" stroke-width="1.6"/><path d="M4,15 L8,8 L10,11 L12,7 L16,15 Z" fill="#4dabf7" stroke="#1b1b1b" stroke-width="1"/><path d="M11.2,8.6 L12,7 L12.8,8.6 Z" fill="#fff"/></svg>':(!sp&&!MAP.zones&&!CORNERS.includes(i)&&i%3===1)?`<svg class="tuft ${side}" viewBox="0 0 20 14" aria-hidden="true"><path d="M2,14 Q4,6 3,1 Q7,7 8,14 M7,14 Q10,4 10,0 Q12,6 13,14 M12,14 Q15,7 18,2 Q17,9 18,14" fill="#40c057" stroke="#2b8a3e" stroke-width="1"/></svg>`:'';
+    d.innerHTML=`<span class="num">${i===0?'S':i===FIN?'F':i}</span>`+deco+(sp?`<span class="spl">${sp[0]==='f'?'▶+'+sp[1]:sp[0]==='b'?'◀−'+sp[1]:sp[0]==='z'?'💤':sp[0]==='g'?'🌿':sp[0]==='r'?'🏠':'★+1'}</span>`:'');
+    if(sp)d.title=sp[0]==='f'?`Boost: forward ${sp[1]}`:sp[0]==='b'?`Slip: back ${sp[1]}`:sp[0]==='z'?'Faint: lose your next turn':sp[0]==='g'?'Tall grass: a random wild encounter':sp[0]==='r'?'Cottage: rest up and shrug off your next trip or faint':'Star: +1 point';
+    bd.appendChild(d);cells.push(d)}
+  for(let i=FIN+1;i<2*(GW+GH)-4;i++){const d=document.createElement('div');const p=cellPos(i);d.className='cell deco';d.style.gridRow=p.r+1;d.style.gridColumn=p.c+1;d.textContent='🌲';d.title='Finish → Start';bd.appendChild(d)}
+  const tr=$('trackRule');if(tr)tr.textContent=`${MAP.name}: Start (0), then 30 spaces to the Finish (30). Corners are at ${CORNERS[0]}, ${CORNERS[1]} (the second corner, marked C2) and ${CORNERS[2]}.`;
+}
+shuffleSpecials('bonus');shuffleSpecials('route');buildBoard();
+
+/* ---------- helpers ---------- */
+const active=r=>!r.done&&!r.out;
+const act=()=>G.racers.filter(active);
+const baseOf=r=>pw(r.copy||r.char);
+function leadersFor(r){const a=act();if(!a.length)return[];const m=Math.max(...a.map(x=>x.pos));return a.filter(x=>x.pos===m&&x!==r)}
+const formOf=(t,b)=>b==='evolver'?(t.form||null):b;
+function eff(r){if(r.barredBy)return null;if(r.temp)return r.temp;const b=baseOf(r);
+  if(b==='evolver')return r.form||null;
+  if(b==='shadow'){const ah=act().filter(x=>x!==r&&x.pos>r.pos);if(!ah.length)return null;const m=Math.min(...ah.map(x=>x.pos));const t=ah.find(x=>x.pos===m);const tb=baseOf(t);return tb==='shadow'||tb==='mimic'||t.barredBy?null:formOf(t,tb)}
+  if(b!=='mimic')return b;const L=leadersFor(r);if(!L.length)return null;const t=L.find(x=>x.uid===r.mimicPick)||L[0];const lb=baseOf(t);return lb==='mimic'||lb==='shadow'?null:formOf(t,lb)}
+const has=(r,id)=>active(r)&&eff(r)===id;
+const withP=(id,ex)=>act().filter(x=>x!==ex&&has(x,id));
+const at=(p,ex)=>act().filter(x=>x.pos===p&&x!==ex);
+/* evolution pictures: a custom racer can borrow another custom racer's picture for a form */
+const FORM_KEYS={evolver:[['blaze','Blaze'],['spark','Spark'],['tide','Tide']],latebloomer:[['early','Before']]};
+const normN=t=>String(t).toLowerCase().replace(/[^a-z0-9]/g,'');
+function lookId(r){const f=C[r.char]&&C[r.char].forms;if(!f)return r.char;const b=pw(r.char);let k=null;
+  if(b==='evolver'&&r.form)k=r.form;else if(b==='latebloomer'&&!r.bloomed)k='early';
+  if(!k||!f[k])return r.char;const t=customs.find(x=>normN(x.name)===normN(f[k]));return t&&C[t.id]?t.id:r.char}
+const shownName=r=>C[lookId(r)].name;
+const nm=r=>`${E(lookId(r))} <b>${shownName(r)}</b>`;
+const human=r=>true;
+const names=t=>t.map(x=>C[x.char].name).join(', ');
+const immune=x=>has(x,'tide');
+const guarded=x=>has(x,'shell')||act().some(g=>g.pos===x.pos&&has(g,'guardian'));
+const foes=r=>act().filter(x=>x!==r&&!immune(x));
+const fresh=(r,k)=>!(r.once||(r.once={}))[k];
+const spend=(r,k)=>{(r.once||(r.once={}))[k]=true};
+function pickRacer(r,title,list,none='Not now'){return ask(r,title,[...list.map(x=>({label:`${E(x.char)} ${C[x.char].name} (space ${x.pos})`,value:x.uid})),{label:none,value:null,ghost:true}],null).then(u=>u==null?null:G.racers.find(y=>y.uid===u))}
+async function countered(x,by){if(!by||x===by||G.raceOver||!has(x,'counter'))return;await fire(x,`counters ${C[by.char].name}'s power (+2).`);await moveBy(x,2,{src:'counter'})}
+async function evolveTo(x,f){if(!active(x)||baseOf(x)!=='evolver'||x.form||x.temp)return;const was=nm(x);x.form=f;sfx('up');log(`${was} evolves into ${lookId(x)!==x.char?`${E(lookId(x))} <b>${shownName(x)}</b>`:`its <b>${C[f].name}</b> form`}! ${C[f].text}`,'pw');render();await wait(650)}
+async function tripBy(x,by,msg){if(!active(x)||x.tripped)return false;
+  if(by&&by!==x&&immune(x))return false;
+  if(guarded(x)){log(`${nm(x)} is protected and doesn't trip.`,'pw');return false}
+  x.tripped=true;if(by&&msg)await fire(by,msg);else render();
+  await evolveTo(x,'tide');if(by)await countered(x,by);return true}
+
+function log(html,cls=''){const d=document.createElement('div');d.innerHTML=html;if(cls)d.className=cls;const L=$('log');L.prepend(d);while(L.children.length>120)L.lastChild.remove();if(NET.host)NET.log(html,cls)}
+function sub(t){$('subTxt').innerHTML=t;if(NET.host)NET.dirty()}
+async function fire(r,msg){
+  sfx(/chomp/.test(msg)?'chomp':/trip/.test(msg)?'trip':'power');
+  log(`${nm(r)}: ${msg}`,'pw');render();await wait(450);
+  if(G.raceOver)return;
+  for(const t of withP('tagalong',r)){if(G.depth>7)break;log(`${nm(t)} tags along (+1).`,'pw');await moveBy(t,1,{src:'tagalong'})}
+}
+
+/* ---------- sound & music (synthesised, no files) ---------- */
+const AU={ctx:null,sfx:true,music:true,master:null,mg:null,timer:null};
+AU.sv=.8;AU.mv=.6;
+try{const v=JSON.parse(localStorage.getItem('tsd-audio')||'{}');if(typeof v.sv==='number')AU.sv=v.sv;if(typeof v.mv==='number')AU.mv=v.mv;if(v.sfx===false)AU.sv=0;if(v.music===false)AU.mv=0}catch(e){}
+const MBASE=.8;
+function actx(){
+  if(!AU.ctx){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;
+    AU.ctx=new AC();AU.master=AU.ctx.createGain();AU.master.gain.value=.55;AU.master.connect(AU.ctx.destination);
+    AU.sg=AU.ctx.createGain();AU.sg.gain.value=AU.sv;AU.sg.connect(AU.master);
+    AU.mg=AU.ctx.createGain();AU.mg.gain.value=MBASE*AU.mv;
+    const lp=AU.ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2400;lp.Q.value=.3;
+    const dl=AU.ctx.createDelay(1);dl.delayTime.value=.34;const fb=AU.ctx.createGain();fb.gain.value=.32;const wet=AU.ctx.createGain();wet.gain.value=.28;
+    AU.mg.connect(lp);lp.connect(AU.master);lp.connect(dl);dl.connect(fb);fb.connect(dl);dl.connect(wet);wet.connect(AU.master)}
+  if(AU.ctx.state==='suspended')AU.ctx.resume().catch(()=>{});
+  return AU.ctx;
+}
+function tone(f,dur,o={}){const c=AU.ctx;if(!c)return;const t=o.at??c.currentTime+(o.delay||0);
+  const osc=c.createOscillator(),g=c.createGain();osc.type=o.type||'square';osc.frequency.setValueAtTime(f,t);
+  if(o.slide)osc.frequency.exponentialRampToValueAtTime(Math.max(30,f*o.slide),t+dur);
+  g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(o.vol||.2,t+.005);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  osc.connect(g);g.connect(o.dest||AU.sg);osc.start(t);osc.stop(t+dur+.03)}
+let NB=null;
+function noise(dur,o={}){const c=AU.ctx;if(!c)return;const t=o.at??c.currentTime+(o.delay||0);
+  if(!NB){NB=c.createBuffer(1,c.sampleRate*.5,c.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+  const src=c.createBufferSource();src.buffer=NB;const fl=c.createBiquadFilter();fl.type='highpass';fl.frequency.value=o.hp||1200;
+  const g=c.createGain();g.gain.setValueAtTime(o.vol||.15,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  src.connect(fl);fl.connect(g);g.connect(o.dest||AU.sg);src.start(t);src.stop(t+dur+.02)}
+const mtof=m=>440*2**((m-69)/12);
+const SFX={
+  step:p=>tone(330+p*16,.08,{type:'triangle',vol:.22}),
+  roll:()=>{for(let k=0;k<7;k++)noise(.035,{vol:.3,delay:k*.045,hp:2500})},
+  land:()=>tone(180,.12,{type:'sine',vol:.35,slide:.5}),
+  power:()=>[0,1,2].forEach(k=>tone([880,1175,1568][k],.12,{type:'triangle',vol:.14,delay:k*.06})),
+  trip:()=>{tone(600,.35,{type:'sawtooth',vol:.12,slide:.25});noise(.12,{vol:.18,delay:.25,hp:300})},
+  chomp:()=>{tone(90,.25,{type:'square',vol:.3,slide:.5});noise(.2,{vol:.25,hp:200})},
+  warp:()=>tone(200,.35,{type:'sine',vol:.25,slide:6}),
+  finish:()=>[72,76,79,84].forEach((m,k)=>tone(mtof(m),.22,{type:'square',vol:.13,delay:k*.09})),
+  win:()=>{[60,64,67,72,67,72,76].forEach((m,k)=>tone(mtof(m+12),.25,{type:'square',vol:.12,delay:k*.12}));tone(mtof(48),1,{type:'triangle',vol:.3,delay:.84})},
+  flip:()=>{noise(.05,{vol:.2,hp:3000});tone(700,.06,{type:'triangle',vol:.12,delay:.03})},
+  click:()=>tone(520,.05,{type:'triangle',vol:.12}),
+  up:()=>tone(260,.2,{type:'triangle',vol:.18,slide:1.8}),
+  boost:()=>[0,1,2,3].forEach(k=>tone([523,659,784,1047][k],.1,{type:'square',vol:.1,delay:k*.05})),
+  slip:()=>tone(500,.4,{type:'triangle',vol:.2,slide:.3}),
+  wild:()=>[76,79,83,88,83,88].forEach((m,k)=>tone(mtof(m),.09,{type:'square',vol:.09,delay:k*.07})),
+  rustle:()=>{for(let k=0;k<4;k++)noise(.09,{vol:.16,delay:k*.07,hp:1800})},
+  coin:()=>{tone(988,.08,{type:'square',vol:.12});tone(1319,.25,{type:'square',vol:.12,delay:.08})}
+};
+function sfx(n,...a){if(NET.host)NET.sfx(n,a);if(AU.sv<=0)return;if(!actx())return;try{SFX[n](...a)}catch(e){}}
+/* original mellow loop: I–vi–IV–V in C, 100 bpm, held notes and soft pads */
+const PROG=[[48,52,55],[45,48,52],[41,45,48],[43,47,50]];
+const MEL=[[[0,1.5,76],[1.5,.5,74],[2,2,72]],[[0,1,72],[1,1,76],[2,2,81]],[[0,1.5,77],[1.5,.5,76],[2,1,74],[3,1,72]],[[0,3,74],[3,1,71]],
+  [[0,1,79],[1,1,76],[2,2,79]],[[0,1,81],[1,1,79],[2,2,76]],[[0,1,77],[1,1,81],[2,1,79],[3,1,77]],[[0,2,74],[2,2,79]]];
+/* original upbeat adventure loop for Wild Route: I–vi–IV–V in G, 120 bpm, smooth and bouncy */
+const RPROG=[[55,59,62],[52,55,59],[48,52,55],[50,54,57]];
+const RMEL=[[[0,1,67],[1,1,71],[2,1,74],[3,1,79]],[[0,2,76],[2,1,74],[3,1,71]],[[0,1,72],[1,1,76],[2,2,79]],[[0,1.5,78],[1.5,.5,76],[2,2,74]],
+  [[0,1,79],[1,1,78],[2,1,79],[3,1,83]],[[0,2,81],[2,1,79],[3,1,76]],[[0,1,76],[1,1,79],[2,1,81],[3,1,79]],[[0,3,78],[3,1,74]]];
+let songNow=null;
+function note(f,t,dur,o){const c=AU.ctx;const osc=c.createOscillator(),g=c.createGain();osc.type=o.type||'triangle';osc.frequency.value=f;if(o.detune)osc.detune.value=o.detune;
+  const a=o.attack||.04,r=Math.min(o.release||.2,dur*.6),v=o.vol||.1;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+a);g.gain.setValueAtTime(v,t+Math.max(a,dur-r));g.gain.linearRampToValueAtTime(0,t+dur);
+  osc.connect(g);g.connect(AU.mg);osc.start(t);osc.stop(t+dur+.05)}
+function startMusic(){const c=actx();if(!c||AU.timer||AU.mv<=0)return;const g=AU.mg.gain;g.cancelScheduledValues(c.currentTime);g.setValueAtTime(MBASE*AU.mv,c.currentTime);
+  const route=mapId==='route';songNow=route?'route':'calm';const P=route?RPROG:PROG,ML=route?RMEL:MEL;
+  const beat=60/(route?120:100);let bar=0,next=c.currentTime+.1;
+  AU.timer=setInterval(()=>{while(next<c.currentTime+.6){const ch=P[bar%4],t=next,len=beat*4;
+    // chiptune style: soft square arpeggio instead of a pad
+    for(let k=0;k<8;k++)note(mtof(ch[k%3]+12+(k>=4&&k%3===0?12:0)),t+k*beat/2,beat/2*.98,{type:'square',vol:.022,attack:.01,release:.08});
+    if(route){[0,7,12,7].forEach((iv,k)=>note(mtof(ch[0]-12+iv),t+k*beat,beat*.95,{type:'triangle',vol:.22,attack:.02,release:.2}))}
+    else{note(mtof(ch[0]-12),t,beat*2,{type:'triangle',vol:.26,attack:.03,release:.3});
+    note(mtof(ch[0]-12+(bar%2?7:12)),t+beat*2,beat*2,{type:'triangle',vol:.22,attack:.03,release:.3})}
+    for(const [st,ln,m] of ML[bar%8]){note(mtof(m),t+st*beat,ln*beat,{type:'square',vol:.055,attack:.02,release:.2});note(mtof(m),t+st*beat,ln*beat,{type:'triangle',vol:.07,attack:.03,release:.25,detune:6})}
+    tone(90,.35,{type:'sine',vol:.18,slide:.6,at:t,dest:AU.mg});if(route)tone(90,.35,{type:'sine',vol:.14,slide:.6,at:t+beat*2,dest:AU.mg});
+    bar++;next+=len}},100)}
+function stopMusic(){clearInterval(AU.timer);AU.timer=null;if(AU.mg){const c=AU.ctx,g=AU.mg.gain;g.cancelScheduledValues(c.currentTime);g.setValueAtTime(g.value,c.currentTime);g.linearRampToValueAtTime(0,c.currentTime+.4)}}
+function saveAudio(){try{localStorage.setItem('tsd-audio',JSON.stringify({sv:AU.sv,mv:AU.mv}))}catch(e){}}
+function paintAudio(){$('musVol').value=Math.round(AU.mv*100);$('sfxVol').value=Math.round(AU.sv*100);$('musOut').textContent=Math.round(AU.mv*100);$('sfxOut').textContent=Math.round(AU.sv*100)}
+$('musVol').oninput=e=>{AU.mv=e.target.value/100;paintAudio();saveAudio();
+  if(AU.mv<=0){stopMusic();return}
+  if(!AU.timer)startMusic();else if(AU.ctx)AU.mg.gain.setTargetAtTime(MBASE*AU.mv,AU.ctx.currentTime,.05)};
+$('sfxVol').oninput=e=>{AU.sv=e.target.value/100;paintAudio();saveAudio();if(AU.ctx)AU.sg.gain.setTargetAtTime(AU.sv,AU.ctx.currentTime,.03)};
+$('sfxVol').onchange=()=>sfx('coin');
+paintAudio();
+/* browsers only allow audio after a click: start the music on the first one */
+document.addEventListener('pointerdown',()=>{actx();if(AU.mv>0)startMusic()},{once:true});
+
+/* ---------- rendering ---------- */
+function render(){
+  cells.forEach(c=>c.querySelectorAll('.tok').forEach(t=>t.remove()));
+  if(!G)return;
+  for(const r of act()){const t=document.createElement('div');t.className='tok'+(G.moving===r?' moving':G.poof===r?' poof':G.cur===r?' now':'')+(r.tripped?' trip':'');t.innerHTML=E(lookId(r));t.title=shownName(r);if(NET.on){t.classList.add('ring');t.style.setProperty('--pc',NET.pcol(G.seats[r.seat].owner)||'#fff')}else if(C[lookId(r)].custom){t.classList.add('ring');t.style.setProperty('--pc',LOOK[r.char][0])}cells[r.pos].appendChild(t)}
+  cells.forEach(c=>{const k=c.querySelectorAll('.tok').length;c.classList.toggle('n2',k===2);c.classList.toggle('crowd',k>2&&k<=4);c.classList.toggle('packed',k>4)});
+  $('scores').innerHTML=(G.racers||[]).map(r=>`<div class="score" style="--c:${LOOK[r.char][0]}">${E(lookId(r),34)} ${shownName(r)}${NET.on?ownChip(r):''}<b>${NET.on&&!Number.isInteger(r.chips)?r.chips.toFixed(1):r.chips}</b></div>`).join('')||'<small>Scores appear when the race starts.</small>';
+  $('rlist').innerHTML=(G.racers||[]).map(r=>{
+    const e=eff(r),c=C[r.char];let extra='';
+    if(r.copy)extra=` <i>(has ${C[r.copy].name}'s power)</i>`;
+    if(['mimic','shadow','evolver'].includes(baseOf(r))&&active(r))extra+=` <i>(now: ${e?C[e].name:'nothing'})</i>`;
+    if(r.temp)extra+=` <i>(this turn: ${C[r.temp].name})</i>`;
+    if(r.barredBy)extra+=' <i>(vetoed)</i>';
+    if(r.diving)extra+=' <i>(diving)</i>';
+    if(r.schemerPick!=null){const t=G.racers.find(x=>x.uid===r.schemerPick);extra+=` <i>(predicts ${t?C[t.char].name:'?'})</i>`}
+    const st=r.out?'Knocked out':r.done?`${r.done===1?'🏆 ':''}${ord(r.done)}`:`Space ${r.pos}${r.tripped?' · tripped':''}`;
+    return `<div class="rrow${G.cur===r?' cur':''}" style="--c:${LOOK[r.char][0]}">${E(lookId(r),50)}<div><b>${shownName(r)}</b>${NET.on?' '+ownChip(r):''}${extra}<small>${c.text}</small></div><div class="st">${st}${r.chips?`<br>${r.chips} pt${r.chips>1?'s':''}`:''}</div></div>`}).join('')||'<small>Racers appear when the race starts.</small>';
+  $('raceTxt').textContent=`${(G.racers||[]).length} racers · top ${G.scorers||0} score`;
+  if(NET.host)NET.dirty();
+}
+function ownChip(r){const s=G.seats[r.seat];return s&&s.owner?`<span class="pchip sm" style="--pc:${NET.pcol(s.owner)}">${NET.pname(s.owner)}</span>`:''}
+function waitRoll(label){if(NET.host)return NET.roll(label);return waitRoll0(label)}
+function waitRoll0(label){return new Promise(res=>{const b=$('rollBtn');b.textContent=label;b.hidden=false;
+  const go=()=>{b.hidden=true;document.removeEventListener('keydown',k);res()};
+  const k=e=>{if((e.key===' '||e.key==='Enter')&&$('ov').hidden&&document.activeElement.tagName!=='SELECT'){e.preventDefault();go()}};
+  b.onclick=go;document.addEventListener('keydown',k)})}
+async function rollDie(){sfx('roll');for(let k=0;k<6;k++){showDie(1+Math.floor(Math.random()*6));await wait(55)}const f=d6();showDie(f);return f}
+function showDie(v){if(NET.host)setTimeout(NET.dirty,0);const d=$('die');d.textContent=v;d.classList.remove('roll');void d.offsetWidth;d.classList.add('roll')}
+
+/* ---------- choices ---------- */
+function modal(html){$('modal').innerHTML=html;$('ov').hidden=false}
+function closeModal(){$('ov').hidden=true}
+function ask(r,title,opts,aiVal,cards=false){if(NET.host)return NET.ask(r,title,opts,aiVal,cards);return ask0(r,title,opts,aiVal,cards)}
+function ask0(r,title,opts,aiVal,cards=false){
+  if(r&&!human(r))return Promise.resolve(aiVal);
+  return new Promise(res=>{
+    const who=r?`<p>${nm(r)}</p>`:'';
+    modal(`<h3>${title}</h3>${who}<div class="opts${cards?' cards':''}">${opts.map((o,i)=>`<button data-i="${i}" class="${cards?'opt-card':(o.ghost?'ghost':'')}">${o.label}${o.sub?`<small>${o.sub}</small>`:''}</button>`).join('')}</div>`);
+    $('modal').querySelectorAll('button').forEach(b=>b.onclick=()=>{sfx('click');closeModal();res(opts[+b.dataset.i].value)});
+  });
+}
+const yesNo=(r,title,ai,yes='Yes',no='No')=>ask(r,title,[{label:yes,value:true},{label:no,value:false,ghost:true}],ai);
+const pedantBlocks=(r,target)=>target>FIN&&withP('pedant',r).length>0;
+
+/* ---------- movement ---------- */
+function forwardTarget(r,n){let p=r.pos,s=n;const hop=has(r,'hopscotch');while(s>0){p++;if(hop&&p<FIN&&at(p,r).length)continue;s--}return p}
+function roadblockAdjust(r,t){while(t>0&&t<FIN&&at(t,r).some(x=>has(x,'roadblock')))t--;return t}
+
+async function moveBy(r,n,o={}){
+  if(!active(r)||!n||G.raceOver)return;
+  if(G.depth>9)return;
+  G.depth++;
+  try{
+    let hitBy=null;
+    if(n<0&&o.push){
+      if(o.by&&o.by!==r&&immune(r))return;
+      if(guarded(r)){log(`${nm(r)} is protected and isn't pushed.`,'pw');return}
+      if(o.by&&o.by!==r)hitBy=o.by;
+      if(has(r,'rebound')){await fire(r,`rebounds forward ${-n} instead of being pushed back!`);n=-n;o={src:'rebound'}}
+      else await evolveTo(r,'tide');
+      if(!active(r)||G.raceOver)return;
+    }
+    const start=r.pos;let target,lured=null,coiled=null;
+    if(n>0){target=forwardTarget(r,n);if(pedantBlocks(r,target)){log(`${nm(r)} would overshoot the finish, so Pedant stops it from moving.`,'pw');await fire(withP('pedant',r)[0],'blocks an overshoot.');return}target=Math.min(target,FIN);
+      if(o.main&&n<=2){const cs=act().filter(x=>x!==r&&has(x,'coil')&&x.pos>start&&x.pos<target);if(cs.length){coiled=cs.reduce((a,b)=>b.pos<a.pos?b:a);target=coiled.pos-1}}
+      const lu=act().filter(x=>x!==r&&has(x,'lure')&&x.lureT!==G.tn&&x.pos>start&&x.pos<target);if(lu.length){lured=lu.reduce((a,b)=>b.pos<a.pos?b:a);lured.lureT=G.tn;target=lured.pos}}
+    else target=Math.max(0,start+n);
+    target=roadblockAdjust(r,target);
+    if(target===start){if(coiled)await fire(coiled,`blocks the way: ${C[r.char].name} needs to move 3+ to get past.`);if(hitBy)await countered(r,hitBy);return}
+    const riders=[];
+    if(o.src!=='barnacle')for(const b of at(start,r).filter(x=>has(x,'barnacle'))){if(await yesNo(b,`${C[r.char].name} is moving from Barnacle's space to space ${target}. Ride along?`,target>b.pos))riders.push(b)}
+    const passed=n>0?act().filter(x=>x!==r&&x.pos>start&&x.pos<target):[];
+    await walk(r,target);
+    if(target===FIN){await finishRacer(r)}
+    if(G.raceOver)return;
+    if(coiled)await fire(coiled,`blocks the way: ${C[r.char].name} stops just behind it.`);
+    if(lured)await fire(lured,`lures ${C[r.char].name} onto its space.`);
+    if(pw(r.char)==='latebloomer'&&!r.bloomed&&r.pos>=15&&active(r)){const was=nm(r);r.bloomed=true;sfx('up');log(`${was} reaches halfway and evolves${lookId(r)!==r.char||C[r.char].forms&&C[r.char].forms.early?` into ${nm(r)}`:''}! From now on it gets +2 to every move.`,'pw');render();await wait(650)}
+    const stomp=[],spike=[],seededNow=[];
+    for(const p of passed){
+      if(has(p,'peel')&&active(r))await tripBy(r,p,`trips ${C[r.char].name} as it passes!`);
+      if(has(r,'stampede')&&active(p))stomp.push(p);
+      if(has(r,'spiker')&&active(p))spike.push(p);
+      if(has(p,'seeder')&&!p.seeded&&active(r)&&!immune(r)){p.seeded=r.uid;seededNow.push(p);await fire(p,`plants a seed on ${C[r.char].name}. Every time it moves forward, ${C[p.char].name} moves 1.`)}
+      if(has(r,'blaze')&&active(p)&&!immune(p)&&p.burnBy!==r.uid){p.burnBy=r.uid;await fire(r,`burns ${C[p.char].name}: -1 on every move until it passes back.`)}
+      if(r.burnBy===p.uid){r.burnBy=null;log(`${nm(r)} passes its burner and cools off.`)}
+    }
+    if(active(r))await onStop(r,o);
+    for(const b of riders){if(!active(b)||G.raceOver)continue;await walk(b,roadblockAdjust(b,target));await fire(b,`rides along to space ${b.pos}.`);if(!active(b))continue;if(b.pos===FIN)await finishRacer(b);else await onStop(b,{src:'barnacle'})}
+    if(stomp.length&&!G.raceOver){await fire(r,`tramples ${stomp.map(x=>C[x.char].name).join(', ')} back 2!`);for(const p of stomp)await moveBy(p,-2,{src:'stampede',push:true,by:r})}
+    if(spike.length&&!G.raceOver){await fire(r,`spikes ${names(spike)} back 1!`);for(const p of spike)await moveBy(p,-1,{src:'spiker',push:true,by:r})}
+    if(n>0&&!G.raceOver)for(const sd of act().filter(x=>x!==r&&x.seeded===r.uid&&has(x,'seeder')&&!seededNow.includes(x))){log(`${nm(sd)} drains the seed (+1).`,'pw');await moveBy(sd,1,{src:'seed'})}
+    if(hitBy&&!G.raceOver)await countered(r,hitBy);
+  }finally{G.depth--}
+}
+async function walk(r,target){
+  const dir=target>r.pos?1:-1;
+  while(r.pos!==target){r.pos+=dir;G.moving=r;render();sfx('step',r.pos);await wait(170)}
+  G.moving=null;render();sfx('land');await wait(160);
+}
+async function warp(r,p,why){if(!active(r))return;p=roadblockAdjust(r,p);sfx('warp');r.pos=p;G.poof=r;render();await wait(420);G.poof=null;render();if(p===FIN)await finishRacer(r);else await onStop(r,{src:why})}
+
+/* tall grass: something random jumps out */
+function wildFlash(){const b=$('board');b.querySelectorAll('.flash').forEach(x=>x.remove());const f=document.createElement('div');f.className='flash';b.appendChild(f);setTimeout(()=>f.remove(),800)}
+async function encounter(r){sfx('rustle');wildFlash();sfx('wild');$('subTxt').textContent=`Something leaps out of the tall grass at ${C[r.char].name}!`;await wait(700);const x=Math.random();
+  if(x<.25){sfx('boost');log(`${nm(r)} rustles the tall grass… a friendly critter cheers it on: forward 2!`,'pw');await wait(250);await moveBy(r,2,{src:'special'})}
+  else if(x<.5){sfx('slip');log(`${nm(r)} rustles the tall grass… a wild creature chases it back 2!`,'pw');await wait(250);await moveBy(r,-2,{src:'special'})}
+  else if(x<.65){r.chips++;sfx('coin');log(`${nm(r)} rustles the tall grass… and finds a shiny berry: +1 point!`,'pw');render();await wait(350)}
+  else if(x<.85){if(r.tripped)return;r.tripped=true;r.faint=true;sfx('trip');log(`${nm(r)} rustles the tall grass… a wild creature knocks it out! It faints and will spend its next turn waking up.`,'pw');render();await wait(350)}
+  else{log(`${nm(r)} rustles the tall grass… nothing there but the breeze.`);await wait(250)}}
+async function onStop(r,o={}){
+  const p=r.pos;await onStop0(r,o);
+  if(!o.main||G.raceOver||!active(r)||r.pos!==p)return; // only a racer's own main move (dice roll or Stilts) sets off a special space
+  const sp=MAP.spec[p];if(!sp)return;
+  if(sp[0]==='f'){sfx('boost');log(`${nm(r)} hits a boost space: forward ${sp[1]}!`,'pw');await wait(250);await moveBy(r,sp[1],{src:'special'})}
+  else if(sp[0]==='z'){if(!r.tripped){r.tripped=true;r.faint=true;sfx('slip');log(`${nm(r)} hits a faint space and faints! It'll spend its next turn waking up.`,'pw');render();await wait(350)}}
+  else if(sp[0]==='g')await encounter(r);
+  else if(sp[0]==='r'){if(!r.shield){r.shield=true;sfx('up');log(`${nm(r)} rests at a cottage, fully refreshed. It'll shrug off its next trip or faint.`,'pw');render();await wait(350)}}
+  else if(sp[0]==='b'){sfx('slip');log(`${nm(r)} hits a slip space: back ${sp[1]}.`,'pw');await wait(250);await moveBy(r,-sp[1],{src:'special'})}
+  else{r.chips++;sfx('coin');log(`${nm(r)} grabs a star: +1 point!`,'pw');render();await wait(350)}
+}
+async function onStop0(r,o={}){
+  const p=r.pos;if(!active(r)||p===FIN||G.raceOver)return;
+  const others=()=>at(p,r);
+  if(has(r,'roadblock')&&p>0&&others().length){const pushed=others();for(const x of pushed)x.pos=p-1;await fire(r,`shoves ${pushed.map(x=>C[x.char].name).join(', ')} back a space.`)}
+  for(const w of others().filter(x=>has(x,'swampwitch')))await tripBy(r,w,`trips ${C[r.char].name} for stopping on its space!`);
+  if(p>0)for(const w of others().filter(x=>has(x,'spores')))await tripBy(r,w,`releases spores: ${C[r.char].name} trips!`);
+  if(has(r,'swampwitch')&&p>0){const t=others().filter(x=>!x.tripped&&!immune(x)&&!guarded(x));if(t.length){await fire(r,`trips ${t.map(x=>C[x.char].name).join(', ')}!`);for(const x of t)await tripBy(x,r,null)}}
+  if(has(r,'chomper')&&p>0&&others().length===1&&(has(others()[0],'shell')||immune(others()[0])))log(`${nm(others()[0])} can't be chomped.`,'pw');
+  else if(has(r,'chomper')&&p>0&&others().length===1){const v=others()[0];v.out=true;const lost=v.chips;v.chips=0;render();await fire(r,`chomps ${C[v.char].name} — knocked out of the race!${lost?` It loses the ${lost} point${lost>1?'s':''} it earned this race.`:''}`);checkEnd()}
+  if(G.raceOver||!active(r))return;
+  if(o.main&&p>0&&at(p).length===2){for(const s of act().filter(x=>has(x,'sweetheart'))){await fire(s,'swoons at the pair (+2).');await moveBy(s,2,{src:'sweetheart'})}}
+  if(G.raceOver||!active(r)||r.pos!==p)return;
+  if(o.main&&p>0){
+    if(has(r,'fencer')&&others().length){const opp=others();const pick=await ask(r,'Call a duel?',[...opp.map(x=>({label:`${E(x.char)} ${C[x.char].name}`,value:x.uid})),{label:'No duel',value:null,ghost:true}],opp[0].uid);if(pick!=null)await duel(r,G.racers.find(x=>x.uid===pick))}
+    else for(const f of others().filter(x=>has(x,'fencer'))){if(!active(r)||r.pos!==p)break;if(await yesNo(f,`${C[r.char].name} landed on Fencer's space. Call a duel?`,true))await duel(f,r)}
+    if(G.raceOver||!active(r)||r.pos!==p)return;
+    if(has(r,'pincer')){const t=others().filter(x=>!immune(x));if(t.length){t.forEach(x=>x.vise=true);await fire(r,`pinches ${names(t)}: -2 on their next move.`);for(const x of t)await countered(x,r)}}
+    if(has(r,'grappler')){const t=others().filter(x=>!immune(x));if(t.length){await fire(r,`grapples ${names(t)} back 2, and falls back 1 itself.`);for(const x of t)await moveBy(x,-2,{src:'grappler',push:true,by:r});await moveBy(r,-1,{src:'grappler'})}}
+  }
+}
+async function duel(f,x){
+  sfx('roll');await wait(300);const a=d6(),b=d6();showDie(`${a}:${b}`);
+  const win=a>=b?f:x;
+  await fire(f,`duels ${C[x.char].name}: ${a} vs ${b}. ${C[win.char].name} wins and moves 2!`);
+  await moveBy(win,2,{src:'duel'});
+}
+async function finishRacer(r){
+  if(r.done||r.out||G.finishers.includes(r))return; // never count the same racer twice
+  G.finishers.push(r);r.done=G.finishers.length;r.tripped=false;
+  sfx('finish');log(`${nm(r)} crosses the finish line in ${ord(r.done)} place!`,'big');render();await wait(600);
+  if(r.done===1){const s=act().find(x=>x.schemerPick===r.uid);if(s&&!G.finishers.includes(s)){G.finishers.push(s);s.done=2;s.tripped=false;sfx('finish');log(`${nm(s)} called it! Schemer jumps straight to 2nd place.`,'big');render();await wait(600)}}
+  checkEnd();
+  if(G.raceOver)log(G.finishers.length>=G.scorers?'All the points are taken — race over!':'No racers left on the track — race over!','big');
+}
+function checkEnd(){if(G.finishers.length>=G.scorers||act().length===0||(G.finishers.length>=1&&act().length===0))G.raceOver=true}
+
+/* ---------- a turn ---------- */
+function moveBonus(r,startAloneLead){
+  let m=0;const notes=[];
+  if(has(r,'zeppelin')){if(r.pos<CORNER2){m+=3;notes.push('Zeppelin +3')}else{m-=1;notes.push('Zeppelin -1')}}
+  if(has(r,'sprinter')){if(startAloneLead)return{skip:true,notes:['Sprinter started alone in the lead, so it skips the move']};m+=2;notes.push('Sprinter +2')}
+  const tr=act().filter(x=>x.pos===r.pos&&has(x,'trainer')).length;if(tr&&r.pos>=0){m+=tr;notes.push(`Trainer +${tr}`)}
+  if(has(r,'host')){const k=at(r.pos,r).length;if(k){m+=k;notes.push(`Host +${k}`)}}
+  const sl=withP('sludge',r).length;if(sl){m-=sl;notes.push(`Sludge -${sl}`)}
+  if(has(r,'tripledice')){m+=1;notes.push('Triple Dice +1')}
+  if(has(r,'sleepy')){m+=2;notes.push('Sleepy +2')}
+  let min=0;
+  if(has(r,'latebloomer')){if(!r.bloomed&&r.pos<15){m-=1;min=1;notes.push('Late Bloomer -1')}else{m+=2;notes.push('Late Bloomer +2')}}
+  if(r.psych){r.psych=false;m+=3;notes.push('Comeback +3')}
+  if(r.vise){r.vise=false;m-=2;notes.push('Pincer -2')}
+  if(r.heat){m-=r.heat;notes.push(`Heat Wave -${r.heat}`);r.heat=0}
+  if(r.burnBy){const bb=G.racers.find(x=>x.uid===r.burnBy);if(bb&&active(bb)&&has(bb,'blaze')){m-=1;notes.push('Burned -1')}else r.burnBy=null}
+  return{m,notes,min};
+}
+async function takeTurn(r){
+  if(!active(r)||G.raceOver)return;
+  G.cur=r;r.turns++;G.tn=(G.tn||0)+1;for(const x of G.racers)if(x.barredBy===r.uid)x.barredBy=null;render();
+  const startPos=r.pos;
+  $('turnTxt').innerHTML=`${E(lookId(r),44)} ${shownName(r)}'s turn`;sub(C[r.char].text);showDie('?');
+  await wait(human(r)?150:500);
+  if(r.tripped&&r.shield){r.tripped=false;r.faint=false;r.shield=false;sfx('up');log(`${nm(r)} shrugs it off. That cottage rest paid off!`,'pw');render();await wait(400)}
+  if(r.tripped){r.tripped=false;sfx('up');log(r.frozen?`${nm(r)} thaws out (turn spent).`:r.faint?`${nm(r)} wakes up (turn spent).`:`${nm(r)} gets back up (turn spent).`);r.faint=false;r.frozen=false;if(has(r,'comeback')){r.psych=true;log(`${nm(r)} is fired up: +3 on its next move.`,'pw')}render();await wait(500);await endTurn(r,startPos);return}
+  const a=act();const startAloneLead=a.every(x=>x===r||x.pos<r.pos);
+  // start-of-turn powers
+  if(has(r,'wildcard')&&fresh(r,'wildcard')){const pool=BASE_IDS.filter(id=>!G.racers.some(x=>x.char===id)&&!['cocoon','echo','schemer','boulder','mimic'].includes(id));
+    if(pool.length&&await yesNo(r,'Wild Card: draw a random racer card and use its power this turn?',false,'Draw','Not now')){spend(r,'wildcard');const id=rnd(pool);r.temp=id;await fire(r,`draws ${E(id)} ${C[id].name}: ${C[id].text}`)}}
+  if(has(r,'underdog')){const m=Math.min(...act().map(x=>x.pos));if(r.pos===m&&act().filter(x=>x.pos===m).length===1){r.chips++;await fire(r,'is alone in last and earns 1 point chip.')}}
+  if(has(r,'host')){const pulled=act().filter(x=>x!==r&&x.pos!==r.pos);if(pulled.length){await fire(r,'calls everyone 1 space closer.');for(const x of pulled){if(G.raceOver)break;await moveBy(x,x.pos<r.pos?1:-1,{src:'host'})}}}
+  if(G.raceOver||!active(r))return;
+  if(has(r,'hype')){const m=Math.min(...act().map(x=>x.pos));const last=act().filter(x=>x.pos===m);const ai=last.includes(r)||last.every(x=>r.pos-x.pos>=5);
+    if(await yesNo(r,`Hype up the last-place racers (${last.map(x=>C[x.char].name).join(', ')}) +2, and Hype Squad +1?`,ai)){await fire(r,'gets the crowd going!');for(const x of last)await moveBy(x,2,{src:'hype'});await moveBy(r,1,{src:'hype'})}}
+  if(G.raceOver||!active(r))return;
+  if(has(r,'mesmer')){const t=act().filter(x=>x!==r&&x.pos!==r.pos);if(t.length){const best=t.reduce((a,b)=>b.pos>a.pos?b:a);const pick=await ask(r,'Warp a racer to your space?',[...t.map(x=>({label:`${E(x.char)} ${C[x.char].name} (space ${x.pos})`,value:x.uid})),{label:'Nobody',value:null,ghost:true}],best.pos>r.pos?best.uid:null);
+    if(pick!=null){const x=G.racers.find(y=>y.uid===pick);await fire(r,`hypnotizes ${C[x.char].name} to space ${r.pos}.`);await warp(x,r.pos,'mesmer')}}}
+  if(G.raceOver||!active(r))return;
+  if(has(r,'crasher')){const sp=[...new Set(act().map(x=>x.pos))].filter(p=>p!==r.pos&&p>0&&at(p).length===2);if(sp.length){const best=Math.max(...sp);const pick=await ask(r,'Crash onto a space with exactly 2 racers?',[...sp.map(p=>({label:`Space ${p}`,value:p})),{label:'Stay',value:null,ghost:true}],best>r.pos?best:null);
+    if(pick!=null){await fire(r,`crashes onto space ${pick}!`);await warp(r,pick,'crasher')}}}
+  if(G.raceOver||!active(r))return;
+  await startOnce(r);
+  if(G.raceOver||!active(r))return;
+  if(has(r,'schemer')&&r.schemerPick==null&&r.turns===1){const o=act().filter(x=>x!==r);if(o.length){const pick=await ask(r,'Schemer: who will win this race?',o.map(x=>({label:`${E(x.char)} ${C[x.char].name}`,value:x.uid})),rnd(o).uid);r.schemerPick=pick;await fire(r,`predicts ${C[G.racers.find(x=>x.uid===pick).char].name} will win.`)}}
+  if(baseOf(r)==='mimic'){const L=leadersFor(r);if(L.length>1){const pick=await ask(r,'Mimic: the lead is tied. Whose power do you copy?',L.map(x=>({label:`${E(x.char)} ${C[baseOf(x)].name}`,sub:C[baseOf(x)].text,value:x.uid})),L[0].uid,true);r.mimicPick=pick}else if(L.length)r.mimicPick=L[0].uid;render()}
+  // main move
+  if(r.diving){r.diving=false;showDie(8);await fire(r,'surfaces and moves 8!');await moveBy(r,8,{main:true});await endTurn(r,startPos);return}
+  if(has(r,'strider')){showDie(5);await fire(r,'strides 5.');await moveBy(r,5,{main:true});await endTurn(r,startPos);return}
+  if(has(r,'diver')&&await yesNo(r,'Dive? Skip this turn, then move 8 on your next turn.',false,'Dive','Roll')){r.diving=true;await fire(r,'dives under. It moves 8 next turn.');await endTurn(r,startPos);return}
+  if(has(r,'switcheroo')){const t=act().filter(x=>x!==r&&x.pos!==r.pos);if(t.length){const best=t.reduce((a,b)=>b.pos>a.pos?b:a);
+    const pick=await ask(r,'Swap spaces with a racer instead of rolling?',[...t.map(x=>({label:`${E(x.char)} ${C[x.char].name} (space ${x.pos})`,value:x.uid})),{label:'Roll instead',value:null,ghost:true}],best.pos-r.pos>=4?best.uid:null);
+    if(pick!=null){const x=G.racers.find(y=>y.uid===pick);[r.pos,x.pos]=[x.pos,r.pos];await fire(r,`swaps places with ${C[x.char].name}!`);await onStop(r,{src:'swap'});await endTurn(r,startPos);return}}}
+  if(has(r,'stilts')&&await yesNo(r,'Skip your roll and move 5 instead?',!pedantBlocks(r,r.pos+5),'Move 5','Roll')){showDie(5);await fire(r,'strides 5 on stilts.');await moveBy(r,5,{main:true});await endTurn(r,startPos);return}
+  let face=null,dare=false,back=false;
+  if(has(r,'copyroll')&&G.lastRoll&&G.lastRoll.uid!==r.uid){const lr=G.lastRoll,who=G.racers.find(x=>x.uid===lr.uid);
+    if(await yesNo(r,`Use ${who?C[who.char].name+"'s":'the'} last roll of ${lr.face} instead of rolling?`,lr.face>=4,`Use ${lr.face}`,'Roll')){face=lr.face;showDie(face);await fire(r,`copies a roll of ${face}.`)}}
+  if(face==null&&has(r,'daredevil'))dare=await yesNo(r,'Go all in? +3 to the roll, but a 1 or 2 crashes you back 2.',false,'All in','Normal roll');
+  let guess=null;
+  if(face==null&&has(r,'oracle'))guess=await ask(r,'Oracle: predict your roll',[1,2,3,4,5,6].map(v=>({label:String(v),value:v})),d6());
+  if(face==null){await waitRoll(`Roll for ${C[r.char].name}`);
+    const a=await rollDie();
+    if(has(r,'twodice')){await wait(200);const b=await rollDie();face=a===b?a+b:Math.max(a,b);showDie(`${a}·${b}`);log(`${nm(r)} rolls ${a} and ${b}${a===b?`: doubles, ${face}!`:`, and uses ${face}.`}`)}
+    else if(has(r,'tripledice')){const b=await rollDie(),c=await rollDie();face=[a,b,c].sort((x,y)=>x-y)[1];showDie(`${a}·${b}·${c}`);log(`${nm(r)} rolls ${a}, ${b}, ${c} and uses the middle, ${face}.`)}
+    else{face=a;log(`${nm(r)} rolls a ${face}.`)}
+    await wait(500)}
+  if(r.dusted){r.dusted=false;const b=await rollDie();const lo=Math.min(face,b);log(`${nm(r)} is in a dust cloud: rolls again (${b}) and uses the lower, ${lo}.`,'pw');face=lo;await wait(300)}
+  // rerolls
+  const wants=f=>(has(r,'boulder')&&f===6)||(f===1&&withP('snail',r).length)||pedantBlocks(r,forwardTarget(r,f))||(f<=2&&!has(r,'transmuter'))||(has(r,'conjurer')&&f===3);
+  if(has(r,'conjurer'))for(let k=2;k>0;k--){if(!await yesNo(r,`You rolled ${face}. Reroll? (${k} left)`,wants(face),'Reroll','Keep'))break;face=await rollDie();await fire(r,`conjures a reroll: ${face}.`)}
+  if(withP('gambler').length&&!G.raceOver){if(await yesNo(r,`You rolled ${face}. Use Gambler's free reroll?`,wants(face),'Reroll','Keep')){face=await rollDie();log(`${nm(r)} rerolls (Gambler): ${face}.`);for(const g of withP('gambler',r)){await fire(g,'cashes in on the reroll (+1).');await moveBy(g,1,{src:'gambler'})}}}
+  if(G.raceOver||!active(r))return;
+  for(const j of withP('jinx',r)){if(!fresh(j,'jinx')||immune(r)||face<4)continue;if(await yesNo(j,`${C[r.char].name} rolled ${face}. Jinx it and force a reroll?`,false,'Jinx it','No')){spend(j,'jinx');face=await rollDie();await fire(j,`jinxes ${C[r.char].name}: the reroll is ${face}.`);await countered(r,j);break}}
+  for(const m of act().filter(x=>has(x,'mindbend')&&fresh(x,'mindbend'))){if(m!==r&&(immune(r)||face<4))continue;
+    const v=await ask(m,`Mind Bend: change ${m===r?'your':C[r.char].name+"'s"} roll of ${face}?`,[...[1,2,3,4,5,6].map(v=>({label:String(v),value:v})),{label:'Leave it',value:null,ghost:true}],null);
+    if(v!=null){spend(m,'mindbend');face=v;showDie(v);await fire(m,`bends the roll to ${v}.`);if(m!==r)await countered(r,m);break}}
+  if(G.raceOver||!active(r))return;
+  G.lastRoll={face,uid:r.uid};
+  if(face===6)await evolveTo(r,'blaze');else if(face===1)await evolveTo(r,'spark');
+  if(G.confuse&&G.confuse!==r.uid){G.confuse=null;if(!immune(r)){back=true;log(`${nm(r)} is dizzy: this move goes backward!`,'pw')}}
+  // roll triggers
+  let move=true;
+  if(has(r,'boulder')&&face===6){move=false;r.chips=Math.max(0,r.chips-1);await fire(r,'rolled a 6 — rolls back to the Start and loses 1 chip.');await warp(r,0,'boulder')}
+  if(face===1){const sn=withP('snail',r);if(sn.length){move=false;for(const s of sn){await fire(s,`slimes ${C[r.char].name}'s 1 — it doesn't move, Snail moves 1.`);await moveBy(s,1,{src:'snail'})}}
+    for(const c of withP('cutter')){G.extra.push(c);await fire(c,'will cut in and take the next turn!')}}
+  if(face===6)for(const s of withP('sidekick',r)){await fire(s,'sees a 6 and dashes 2!');await moveBy(s,2,{src:'sidekick'})}
+  if(face===1)for(const c of act().filter(x=>has(x,'cutonce')&&fresh(x,'cutonce'))){spend(c,'cutonce');G.extra.push(c);await fire(c,'will cut in and take the next turn!')}
+  if(G.raceOver||!active(r))return;
+  if(move&&has(r,'sleepy')&&face<=2){move=false;await fire(r,`rolled ${face} and dozes off. No move this turn.`)}
+  if(move&&dare&&face<=2){move=false;await fire(r,`crashes on a ${face} and goes back 2!`);await moveBy(r,-2,{src:'daredevil'})}
+  if(G.raceOver||!active(r))return;
+  let base=face;
+  if(move&&has(r,'slasher')&&face===6){const x=await rollDie();base+=x;await fire(r,`slashes again: 6 + ${x} = ${base}.`)}
+  if(move&&has(r,'bigsix')&&face===6){base=9;await fire(r,'turns the 6 into a 9!')}
+  if(move&&!back&&has(r,'jet')&&fresh(r,'jet')){const ah=act().filter(x=>x!==r&&x.pos>r.pos);if(ah.length){const mn=Math.min(...ah.map(x=>x.pos));const t=ah.filter(x=>x.pos===mn&&!immune(x));
+    if(t.length){const pick=await pickRacer(r,`Blast the racer directly ahead back ${base} instead of moving?`,t,'Move instead');if(pick){spend(r,'jet');move=false;await fire(r,`blasts ${C[pick.char].name} back ${base}!`);await moveBy(pick,-base,{src:'jet',push:true,by:r})}}}}
+  if(move&&!back&&has(r,'puppeteer')&&fresh(r,'puppeteer')){const t=foes(r);if(t.length){const pick=await pickRacer(r,`Use your ${base} to move another racer instead?`,t,'Move myself');if(pick){spend(r,'puppeteer');move=false;await fire(r,`pulls the strings: ${C[pick.char].name} moves ${base}.`);await moveBy(pick,base,{src:'puppeteer'});await countered(pick,r)}}}
+  if(G.raceOver||!active(r))return;
+  if(move){
+    let boosted=false;
+    if(has(r,'transmuter')&&face<=2&&await yesNo(r,`You rolled ${face}. Move 4 instead?`,true,'Move 4','Keep')){base=4;await fire(r,`transmutes the ${face} into a 4.`)}
+    if(has(r,'booster')&&await yesNo(r,`Double your roll to ${base*2}? (You trip afterwards.)`,base>=3&&r.pos+base<FIN&&!pedantBlocks(r,r.pos+base*2),'Double it','No')){base*=2;boosted=true;await fire(r,`boosts to ${base}!`)}
+    const b=moveBonus(r,startAloneLead);
+    if(dare&&!b.skip){b.m+=3;b.notes.push('All in +3')}
+    if(b.skip){log(`${nm(r)}: ${b.notes[0]}.`,'pw')}
+    else{const total=Math.max(b.min||0,base+b.m);if(b.notes.length)log(`${nm(r)} moves ${total} (${base}${b.notes.map(n=>', '+n).join('')}).`);showDie(total);
+      if(back)await moveBy(r,-total,{src:'confuse'});
+      else{await moveBy(r,total,{main:true});
+        if(has(r,'spark')&&face===6&&active(r)&&!G.raceOver){const t=act().filter(x=>x!==r&&Math.abs(x.pos-r.pos)<=3&&!x.tripped&&!immune(x));if(t.length){await fire(r,`strikes with thunder: ${names(t)} are stunned!`);for(const x of t)await tripBy(x,r,null)}}
+        if(active(r)&&!G.raceOver&&has(r,'quake')&&fresh(r,'quake')){const t=act().filter(x=>x!==r&&Math.abs(x.pos-r.pos)<=2&&!x.tripped&&!immune(x));
+          if(t.length&&await yesNo(r,`Quake now? It trips ${names(t)}.`,true,'Quake!','Save it')){spend(r,'quake');sfx('chomp');await fire(r,'stomps the ground. QUAKE!');for(const x of t)await tripBy(x,r,null);log(`${nm(r)}'s quake trips ${names(t.filter(x=>x.tripped))||'nobody'}.`,'pw')}}
+        if(active(r)&&!G.raceOver)await offerLullaby(r)}}
+    if(boosted&&active(r)){r.tripped=true;sfx('trip');log(`${nm(r)} trips after boosting.`,'pw')}
+  }
+  if(guess!=null&&active(r)&&!G.raceOver){if(guess===face){G.extra.unshift(r);await fire(r,`predicted ${guess} correctly — extra turn!`)}else log(`${nm(r)} predicted ${guess}, missed.`)}
+  await endTurn(r,startPos);
+}
+async function endTurn(r,startPos){
+  r.temp=null;
+  if(G.raceOver)return;
+  if(Math.abs(r.pos-startPos)<=1&&!r.done)for(const j of withP('jeerer',r)){await fire(j,`jeers at ${C[r.char].name} (+2).`);await moveBy(j,2,{src:'jeerer'})}
+  render();await wait(300);
+}
+
+async function offerLullaby(r){if(!has(r,'lullaby')||!fresh(r,'lullaby')||r.pos<=0)return;const t=at(r.pos,r).filter(x=>!x.tripped&&!immune(x));if(!t.length)return;
+  const pick=await pickRacer(r,'Lullaby: sing a racer on your space to sleep (it trips)?',t);if(pick){spend(r,'lullaby');await tripBy(pick,r,`sings ${C[pick.char].name} to sleep. It trips!`)}}
+async function startOnce(r){
+  const stop=()=>G.raceOver||!active(r);
+  if(has(r,'gust')&&fresh(r,'gust')){const t=foes(r);if(t.length>=2){const a=await pickRacer(r,'Gust: swap two racers. Pick the first one',t);
+    if(a){const b=await pickRacer(r,`Swap ${C[a.char].name} with…`,t.filter(x=>x!==a&&x.pos!==a.pos),'Cancel');if(b){spend(r,'gust');[a.pos,b.pos]=[b.pos,a.pos];sfx('warp');await fire(r,`whips up a gust: ${C[a.char].name} and ${C[b.char].name} swap places!`);await countered(a,r);await countered(b,r)}}}}
+  if(stop())return;
+  if(has(r,'confuse')&&fresh(r,'confuse')&&!G.confuse&&await yesNo(r,'Dizzy Spell: make the next racer to roll move backward?',false,'Cast it','Not now')){spend(r,'confuse');G.confuse=r.uid;await fire(r,'casts a dizzy spell. The next racer to roll moves backward!')}
+  if(has(r,'dust')&&fresh(r,'dust')){const ah=act().filter(x=>x!==r&&x.pos>r.pos);if(ah.length){const mn=Math.min(...ah.map(x=>x.pos));const t=ah.filter(x=>x.pos===mn&&!immune(x));
+    if(t.length){const pick=await pickRacer(r,'Dust Cloud: the racer directly ahead uses the lower of 2 dice next time?',t);if(pick){spend(r,'dust');pick.dusted=true;await fire(r,`kicks up dust at ${C[pick.char].name}.`);await countered(pick,r)}}}}
+  if(stop())return;
+  if(has(r,'shockwave')&&fresh(r,'shockwave')){const t=act().filter(x=>x!==r&&x.pos>0&&Math.abs(x.pos-r.pos)<=2);
+    if(t.length&&await yesNo(r,`Shockwave: push ${names(t)} back 2?`,false,'Do it','Not now')){spend(r,'shockwave');await fire(r,'sends out a shockwave!');for(const x of t)await moveBy(x,-2,{src:'shockwave',push:true,by:r})}}
+  if(stop())return;
+  if(has(r,'kaboom')&&fresh(r,'kaboom')&&r.pos>0){const t=at(r.pos,r);
+    if(t.length&&await yesNo(r,`Kaboom: send yourself and ${names(t)} back 3?`,false,'Kaboom!','Not now')){spend(r,'kaboom');sfx('chomp');await fire(r,'explodes! Everyone on its space goes back 3.');for(const x of t)await moveBy(x,-3,{src:'kaboom',push:true,by:r});await moveBy(r,-3,{src:'kaboom'})}}
+  if(stop())return;
+  if(has(r,'boomerang')&&fresh(r,'boomerang')){const t=act().filter(x=>x!==r&&x.pos>r.pos&&x.pos-r.pos<=6&&!x.tripped&&!immune(x));
+    if(t.length){const pick=await pickRacer(r,'Boomerang: trip a racer up to 6 spaces ahead?',t);if(pick){spend(r,'boomerang');if(!await tripBy(pick,r,`throws a boomerang and trips ${C[pick.char].name}!`))log(`${nm(r)}'s boomerang misses.`)}}}
+  if(stop())return;
+  if(has(r,'veto')&&fresh(r,'veto')){const t=foes(r).filter(x=>eff(x));if(t.length){const pick=await pickRacer(r,"Veto: shut off a racer's power until your next turn?",t);
+    if(pick){spend(r,'veto');await countered(pick,r);pick.barredBy=r.uid;await fire(r,`vetoes ${C[pick.char].name}'s power until its next turn.`)}}}
+  if(stop())return;
+  await offerLullaby(r);
+  if(stop())return;
+  if(has(r,'swoop')&&fresh(r,'swoop')){const o=act().filter(x=>x!==r);const dest=o.length?Math.max(...o.map(x=>x.pos))-1:-1;
+    if(dest>r.pos&&await yesNo(r,`Swoop: jump to space ${dest}, just behind the leader?`,false,'Swoop','Not now')){spend(r,'swoop');await fire(r,`swoops to space ${dest}!`);await warp(r,dest,'swoop')}}
+  if(stop())return;
+  if(has(r,'freezer')&&fresh(r,'freezer')){const t=foes(r).filter(x=>!x.tripped);if(t.length){const pick=await pickRacer(r,'Freeze a racer so it loses its next turn?',t);
+    if(pick){spend(r,'freezer');pick.tripped=true;pick.frozen=true;sfx('slip');await fire(r,`freezes ${C[pick.char].name} solid. It loses its next turn.`);await countered(pick,r)}}}
+  if(stop())return;
+  if(has(r,'heatwave')&&fresh(r,'heatwave')){const t=act().filter(x=>x!==r&&x.pos>r.pos&&x.pos-r.pos<=3&&!immune(x));
+    if(t.length&&await yesNo(r,`Heat Wave: give ${names(t)} -2 on their next move?`,false,'Do it','Not now')){spend(r,'heatwave');t.forEach(x=>x.heat=(x.heat||0)+2);await fire(r,`blasts a heat wave: ${names(t)} get -2 on their next move.`);for(const x of t)await countered(x,r)}}
+}
+/* ---------- race ---------- */
+function draw(n){const out=[];while(out.length<n&&G.deck.length)out.push(G.deck.pop());return out}
+async function runRace(){
+  G.raceOver=false;G.finishers=[];G.extra=[];G.depth=0;G.cur=null;G.racers=[];G.tn=0;G.confuse=null;G.lastRoll=null;render();
+  sub('');
+  G.seats.forEach((seat,si)=>{
+    G.racers.push({uid:G.uid++,char:seat.racer,seat:si,pos:0,tripped:false,done:0,out:false,chips:0,turns:0,copy:null,mimicPick:null,schemerPick:null,once:{}});
+    log(`${ord(si+1)} to go: ${E(seat.racer)} <b>${C[seat.racer].name}</b>.`);
+  });
+  render();
+  // pre-race powers
+  for(const r of G.racers){
+    if(pw(r.char)==='cocoon'){let hand=draw(3).filter(x=>pw(x)!=='cocoon');if(hand.length){const pick=await ask(r,'Cocoon: pick a power to emerge with',hand.map(id=>({label:`${E(id)} ${C[id].name}`,sub:C[id].text,value:id})),rnd(hand),true);r.copy=pick;hand.forEach(h=>G.discard.push(h));log(`${nm(r)} emerges with ${C[pick].name}'s power.`,'pw')}}
+    if(baseOf(r)==='echo'){const w=[];for(let k=pastWinners.length-1;k>=0&&w.length<2;k--){const x=pastWinners[k];if(C[x]&&pw(x)!=='echo'&&!w.includes(x))w.push(x)}if(w.length){const pick=await ask(r,'Echo: copy one of the 2 most recent winners?',[...w.map(id=>({label:`${E(id)} ${C[id].name}`,sub:C[id].text,value:id})),{label:'No thanks',value:null}],rnd(w),true);if(pick){r.copy=pick;log(`${nm(r)} echoes ${C[pick].name}.`,'pw')}}else log(`${nm(r)} has no recent winners to echo.`)}
+    if(baseOf(r)==='boulder'){r.chips=4;log(`${nm(r)} starts with 4 point chips.`,'pw')}
+  }
+  render();log(`— The race begins! —`,'big');await wait(600);
+  let i=0;
+  while(!G.raceOver){
+    const r=G.racers[i%G.racers.length];i++;
+    if(active(r))await takeTurn(r);
+    while(G.extra.length&&!G.raceOver){const x=G.extra.shift();if(active(x))await takeTurn(x)}
+    checkEnd();
+    if(i>2000)G.raceOver=true;
+  }
+  if(NET.host)return NET.raceDone();
+  G.cur=null;sfx('win');
+  // scoring: top half (rounded up) score, lowest scoring place 1, then 3, then 4; 6 racers: top 4 get 5/3/2/1
+  const pts=placePoints(G.racers.length);
+  G.finishers.forEach((r,k)=>{r.place=pts[k]||0;r.chips+=r.place});
+  for(const r of G.racers)G.seats[r.seat].chips=r.chips;
+  if(G.finishers[0]){pastWinners.push(G.finishers[0].char);saveWinners()}
+  render();
+  const order=[...G.racers].sort((a,b)=>b.chips-a.chips||(a.done||99)-(b.done||99));
+  const top=order[0].chips;const champs=order.filter(r=>r.chips===top);
+  const names=champs.map(r=>C[r.char].name).join(' & ');
+  $('turnTxt').textContent=`${names} win${champs.length>1?'':'s'}!`;sub('Start a new race any time.');
+  const rows=order.map(r=>`<div style="--c:${LOOK[r.char][0]}">${E(lookId(r),30)} <b>${shownName(r)}</b> — ${r.done?ord(r.done)+' place':r.out?'knocked out':'unplaced'} · <b>${r.chips}</b> point${r.chips===1?'':'s'}${r.chips!==(r.place||0)?` <small>(${r.place||0} for place + ${r.chips-(r.place||0)} from powers & stars)</small>`:''}</div>`).join('');
+  modal(`<h3>🏁 ${esc(names)} win${champs.length>1?'':'s'}!</h3><p>Points go to the top ${pts.length} of ${G.racers.length}: ${pts.map((p,k)=>`${ord(k+1)} gets ${p}`).join(', ')}.</p><div class="res">${rows}</div><div class="row"><button id="again">New race</button></div>`);
+  $('again').onclick=setup;
+}
+function placePoints(n){if(n>=6)return [5,3,2,1];const k=Math.ceil(n/2);return [4,3,1].slice(3-Math.min(k,3))}
+function ord(n){return n+(['th','st','nd','rd'][n%100>10&&n%100<14?0:n%10]||'th')}
+
+/* ---------- setup: pick any characters ---------- */
+/* recent winners (oldest first, most recent last), kept between visits */
+/* two separate game modes: the original 36, or your own custom racers. Each keeps its own lineup and recent winners */
+let mode='orig';try{if(localStorage.getItem('tsd-mode')==='custom')mode='custom'}catch(e){}
+const pool=()=>CHARS.filter(c=>mode==='custom'?!!c.custom:!c.custom);
+const inPool=id=>!!C[id]&&(mode==='custom')===!!C[id].custom;
+const winKey=()=>mode==='custom'?'tsd-winners-custom':'tsd-winners';
+let pastWinners=[];
+function loadWinners(){pastWinners=mode==='custom'?[]:['transmuter','sludge'];try{const v=JSON.parse(localStorage.getItem(winKey())||'null');if(Array.isArray(v))pastWinners=v.filter(inPool).slice(-10)}catch(e){}}
+loadWinners();
+function saveWinners(){pastWinners=pastWinners.slice(-10);try{localStorage.setItem(winKey(),JSON.stringify(pastWinners))}catch(e){}}
+let lineup=null;const lineups={};
+function setMode(m){if(m===mode)return;lineups[mode]=lineup;mode=m;try{localStorage.setItem('tsd-mode',m)}catch(e){}lineup=lineups[m]||null;loadWinners()}
+let searchQ='',pasteNote='',custNote='';
+let tabName='Custom';try{tabName=localStorage.getItem('tsd-tabname')||'Custom'}catch(e){}
+/* turn pasted text like "Barnacle – Gambler – Trainer" into racer ids */
+function matchName(t){const k=t.toLowerCase().replace(/[^a-z]/g,'');if(!k)return null;
+  const n=c=>c.name.toLowerCase().replace(/[^a-z]/g,'');
+  const P=pool();return (P.find(c=>n(c)===k)||(k.length>=3?P.find(c=>n(c).startsWith(k)):null)||(k.length>=3?P.find(c=>n(c).includes(k)):null)||{}).id||null}
+function parseList(text){const parts=text.split(/[\n\r,;|/•·–—]+|\s+-\s+|^-|\t/).map(x=>x.trim()).filter(Boolean);
+  const FILLER=/^(bonus|racers?|and|vs\.?|or|the|-+)$/i;
+  const ids=[],miss=[];for(const t of parts){if(FILLER.test(t)||/\d/.test(t)||t.replace(/[^a-z]/gi,'').length<3)continue;const id=matchName(t);if(id){if(!ids.includes(id))ids.push(id)}else if(!miss.includes(t))miss.push(t)}return{ids,miss,count:ids.length+miss.length}}
+function setup(){
+  const draw=()=>{
+    if(lineup)lineup=lineup.filter(s=>inPool(s.racer));
+    if(!lineup){const ids=shuffle(pool().map(c=>c.id)).slice(0,4);lineup=ids.map(id=>({racer:id}))}
+    const note=pasteNote;pasteNote='';
+    const cn=custNote;custNote='';
+    const picked=new Set(lineup.map(s=>s.racer));
+    modal(`<h3>Game mode</h3>
+    <div class="maps modes"><button class="mapbtn${mode==='orig'?' on':''}" data-mode="orig"><b>Original 36</b><small>The game's own racers and powers.</small></button><button class="mapbtn${mode==='custom'?' on':''}" data-mode="custom"><b>${esc(tabName)} (${customs.length})</b><small>Only your own racers. They have their own lineup and recent winners.</small></button></div>
+    <h3 style="margin-top:14px">Pick a map</h3>
+    <div class="maps">${Object.entries(MAPS).map(([k,mp])=>`<button class="mapbtn${k===mapId?' on':''}" data-map="${k}"><b>${mp.name}</b><small>${mp.desc}</small></button>`).join('')}</div>
+    <h3 style="margin-top:14px">Recent winners</h3>
+    <p>Echo can copy either of these. They update after every race, and you can change them here.</p>
+    <div class="row winrow">${[0,1].map(k=>{const cur=pastWinners[pastWinners.length-1-k]||'';return `<label for="win${k}">${k?'2nd most recent':'Most recent'} <select id="win${k}"><option value="">None</option>${pool().filter(c=>pw(c.id)!=='echo').map(c=>`<option value="${c.id}" ${c.id===cur?'selected':''}>${c.name}</option>`).join('')}</select></label>`}).join('')}</div>
+    <h3 style="margin-top:14px">Choose your racers</h3><p>Pick 2 to 6 characters. You play all of them.</p>
+    <div class="lineup">${lineup.map((s,i)=>`<div class="slot" style="--c:${LOOK[s.racer][0]}">${E(s.racer,92)}<b>${C[s.racer].name}</b><button class="ghost tiny" data-x="${i}" aria-label="Remove ${C[s.racer].name}">✕</button></div>`).join('')}</div>
+    <div class="row"><button class="red" id="go" ${lineup.length<2?'disabled':''}>${lineup.length<2?'Pick at least 2':'Start the race'}</button><button class="ghost" id="rnd">Random lineup</button></div>
+    ${mode==='custom'?`<div class="custbox">
+      ${storeOff?'<p class="cerr">This browser is blocking saved data, so custom racers will disappear when you close or refresh the page.</p>':''}
+      ${cn?`<p class="pastenote">${cn}</p>`:''}
+      <div class="row" style="margin:0;align-items:center"><button class="red" id="mgCu">⚙ Manage racers</button><small>Create, upload, edit, set abilities or delete your ${customs.length} racer${customs.length===1?'':'s'}.</small></div></div>`:''}
+    <p style="margin-top:14px">${lineup.length>=6?'The lineup is full (6). Remove one to swap.':mode==='custom'&&!customs.length?'No custom racers yet. Click ⚙ Manage racers to make some.':'Tap a character to add it:'}</p>
+    <input id="search" class="search" type="search" placeholder="Search racers, or paste a list of names to fill the lineup" autocomplete="off" aria-label="Search racers">
+    ${note?`<p class="pastenote">${note}</p>`:''}
+    <p id="noMatch" class="nomatch" hidden>No racers match that search.</p>
+    <div class="pickgrid">${pool().map(c=>`<button class="pick${picked.has(c.id)?' on':''}" data-id="${c.id}" ${!picked.has(c.id)&&lineup.length>=6?'disabled':''}>${E(c.id,76)}<b>${c.name}</b><small>${c.text}</small></button>`).join('')}</div>`);
+    const m=$('modal');
+    const setWin=()=>{const a=$('win0').value,b=$('win1').value;pastWinners=[b,a].filter(Boolean);saveWinners()};
+    $('win0').onchange=setWin;$('win1').onchange=setWin;
+    m.querySelectorAll('[data-map]').forEach(b=>b.onclick=()=>{mapId=b.dataset.map;buildBoard();render();draw();const want=mapId==='route'?'route':'calm';if(AU.timer&&songNow!==want){clearInterval(AU.timer);AU.timer=null;startMusic()}});
+    const si=$('search');si.value=searchQ;
+    const filt=()=>{searchQ=si.value;const q=searchQ.trim().toLowerCase();let shown=0;
+      m.querySelectorAll('.pick').forEach(b=>{const c=C[b.dataset.id];const ok=!q||c.name.toLowerCase().includes(q)||c.text.toLowerCase().includes(q);b.hidden=!ok;if(ok)shown++});
+      $('noMatch').hidden=shown>0};
+    si.oninput=filt;filt();if(searchQ){si.focus();si.setSelectionRange(si.value.length,si.value.length)}
+    const fillFrom=text=>{const {ids,miss,count}=parseList(text);if(count<2||!ids.length)return false;
+      lineup=ids.slice(0,6).map(id=>({racer:id}));searchQ='';
+      const extra=ids.length>6?` Only 6 can race, so ${ids.slice(6).map(id=>C[id].name).join(', ')} ${ids.length-6>1?'were':'was'} left out.`:'';
+      pasteNote=`Lineup filled with ${Math.min(6,ids.length)} racer${ids.length>1?'s':''} from your list.${extra}${miss.length?` Couldn't find: ${miss.map(esc).join(', ')}.`:''}`;
+      draw();return true};
+    si.onpaste=e=>{const t=(e.clipboardData||window.clipboardData)?.getData('text')||'';if(fillFrom(t))e.preventDefault()};
+    si.onkeydown=e=>{if(e.key==='Enter'&&fillFrom(si.value)){e.preventDefault();return}if(e.key==='Enter'){e.preventDefault();const first=[...m.querySelectorAll('.pick')].find(b=>!b.hidden&&!b.disabled);if(first)first.click()}};
+    m.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{lineup.splice(+b.dataset.x,1);draw()});
+    m.querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>{const id=b.dataset.id;const k=lineup.findIndex(s=>s.racer===id);if(k>=0)lineup.splice(k,1);else if(lineup.length<6)lineup.push({racer:id});draw()});
+    $('rnd').onclick=()=>{const ids=shuffle(pool().map(c=>c.id)).slice(0,Math.max(2,lineup.length));lineup=ids.map(id=>({racer:id}));draw()};
+    $('go').onclick=()=>{if(lineup.length<2)return;closeModal();start()};
+    m.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{setMode(b.dataset.mode);searchQ='';draw()});
+    if($('mgCu'))$('mgCu').onclick=()=>manage();
+  };
+  /* separate screen for making and editing custom racers */
+  let mgQ='';
+  const manage=()=>{
+    const cn=custNote;custNote='';
+    modal(`<div class="row" style="justify-content:space-between;align-items:center;margin:0 0 8px"><h3 style="margin:0">Manage racers</h3><button class="ghost" id="mgBack">← Back to race setup</button></div>
+    <label class="mgname" for="tabName">Tab name <input id="tabName" type="text" maxlength="24" value="${esc(tabName)}" autocomplete="off"></label>
+    ${storeOff?'<p class="cerr">This browser is blocking saved data, so custom racers will disappear when you close or refresh the page.</p>':''}
+    ${cn?`<p class="pastenote">${cn}</p>`:''}
+    <div class="row"><button class="red" id="newCu">＋ Create a racer</button><button class="ghost" id="bulkCu">⬆ Upload many</button><input id="bulkIn" type="file" accept="image/*" multiple hidden>${customs.length?'<button class="ghost" id="abList">📝 Abilities: import / export</button><button class="ghost" id="delAll">🗑 Delete all</button>':''}</div>
+    ${customs.length?`<input id="mgSearch" class="search" type="search" placeholder="Find a racer to edit" autocomplete="off" aria-label="Find a racer to edit">
+    <div class="mggrid">${customs.map(cu=>`<button class="mgtile" data-edit="${cu.id}" aria-label="Edit ${esc(cu.name)}">${E(cu.id,56)}<b>${esc(cu.name)}</b><small>${esc(cu.move||C[cu.power].name)}</small></button>`).join('')}</div>`:'<p>No custom racers yet. Create one, or upload a whole folder of pictures at once.</p>'}`);
+    $('mgBack').onclick=draw;
+    const ms=$('mgSearch');if(ms){ms.value=mgQ;const f=()=>{mgQ=ms.value;const q=normN(mgQ);document.querySelectorAll('.mgtile').forEach(t=>t.hidden=!!q&&!normN(t.textContent).includes(q))};ms.oninput=f;f()}
+    if($('newCu'))$('newCu').onclick=()=>editCustom(null,manage);
+    if($('bulkCu')){$('bulkCu').onclick=()=>$('bulkIn').click();
+      $('bulkIn').onchange=async e=>{const files=[...e.target.files];if(!files.length)return;
+        $('bulkCu').disabled=true;$('bulkCu').textContent=`Adding 0 of ${files.length}…`;
+        custNote=await bulkAdd(files,(k)=>{const b=$('bulkCu');if(b)b.textContent=`Adding ${k} of ${files.length}…`});manage()}}
+    if($('abList'))$('abList').onclick=()=>{
+      modal(`<h3>Abilities: import / export</h3><p>This box shows your current racers. Edit it, or paste a team, then click Apply. Each racer is a name, an <b>Ability:</b> line (any Original 36 power or extra ability), and an optional <b>- move name</b> shown on its card:</p>
+      <p style="font-family:ui-monospace,monospace;background:#f1f3f5;padding:8px;border-radius:6px">Sprout<br>Ability: Seeder<br>- Root Grab</p>
+      <p>For evolving abilities, link other custom racers' pictures: <code>Blaze: …</code>, <code>Spark: …</code>, <code>Tide: …</code> for Evolver, or <code>Before: …</code> for Late Bloomer.</p><p>One-line entries like <code>Rocky - Boulder</code> work too. <b>Pasting a team (⌘V) replaces the box and applies it right away.</b></p>
+      <textarea id="abText" rows="12" style="width:100%;font:16px ui-monospace,monospace;padding:8px;border:2px solid #ccc;border-radius:8px" aria-label="Ability list"></textarea>
+      <div class="row"><button class="red" id="abGo">Apply</button><button class="ghost" id="abCopy">📋 Copy</button><button class="ghost" id="abClear">Clear</button><button class="ghost" id="abBack">Cancel</button></div><p id="abMsg" class="pastenote" hidden></p>`);
+      const ta=$('abText');ta.value=exportAbilities();ta.focus();ta.setSelectionRange(0,0);ta.scrollTop=0;$('abBack').onclick=manage;
+      $('abClear').onclick=()=>{ta.value='';ta.focus()};
+      // pasting a team swaps out the whole box and applies it in one go
+      ta.onpaste=e=>{const t=(e.clipboardData||window.clipboardData)?.getData('text')||'';if(!t.trim())return;e.preventDefault();ta.value=t;custNote=applyAbilities(t);manage()};
+      $('abCopy').onclick=async()=>{let ok=false;try{await navigator.clipboard.writeText(ta.value);ok=true}catch(e){ta.select();try{ok=document.execCommand('copy')}catch(x){}}
+        const mm=$('abMsg');mm.hidden=false;mm.textContent=ok?'Copied! Paste it anywhere to save or share your team.':'Select the text and press ⌘C to copy it.'};
+      $('abGo').onclick=()=>{const v=$('abText').value;if(!v.trim())return;custNote=applyAbilities(v);manage()}};
+    if($('delAll'))$('delAll').onclick=()=>{const n=customs.length;
+      modal(`<h3>Delete all ${n} custom racer${n>1?'s':''}?</h3><p>This removes every racer in ${esc(tabName)} for good. It can't be undone. The Original 36 stay.</p>
+      <div class="row"><button class="red" id="delAllYes">Yes, delete all</button><button class="ghost" id="delAllNo">Keep them</button></div>`);
+      $('delAllNo').onclick=manage;
+      $('delAllYes').onclick=()=>{const ids=new Set(customs.map(c=>c.id));ids.forEach(dropFromRoster);customs=[];saveCustoms();
+        lineup=(lineup||[]).filter(s=>!ids.has(s.racer));pastWinners=pastWinners.filter(x=>!ids.has(x));saveWinners();
+        custNote=`Deleted ${n} custom racer${n>1?'s':''}.`;manage()}};
+    if($('tabName')){const tn=$('tabName');tn.onchange=()=>{tabName=tn.value.replace(/[<>&"'`\\]/g,'').trim().slice(0,24)||'Custom';try{localStorage.setItem('tsd-tabname',tabName)}catch(e){}}}
+    document.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>editCustom(b.dataset.edit,manage));
+  };
+  draw();
+}
+/* create / edit a custom racer */
+const BADGES=['#ffd43b','#74c0fc','#8ce99a','#ffa8a8','#d0bfff','#ffc078','#99e9f2','#fcc2d7'];
+function editCustom(id,back){
+  const old=id?customs.find(c=>c.id===id):null;
+  const d=old?{sc:1,dx:0,dy:0,...old}:{id:null,name:'',img:'',cut:false,sc:1,dx:0,dy:0,color:rnd(BADGES),power:'sprinter'};
+  let err='';
+  const prev=()=>d.img?`<span class="av" style="width:120px;height:120px">${customSvg(d.img,d.color,d.cut,d.sc,d.dx,d.dy,d.round)}</span>`
+    :`<span class="av" style="width:120px;height:120px"><svg viewBox="-6 -14 112 116"><circle cx="50" cy="57" r="43" fill="${d.color}" stroke="#1b1b1b" stroke-width="4.5"/><text x="50" y="66" text-anchor="middle" font-size="30" font-weight="900" fill="#1b1b1b">?</text></svg></span>`;
+  const formsUI=()=>{const ks=FORM_KEYS[d.power];if(!ks)return '';const others=customs.filter(c=>c.id!==d.id);
+    return `<p class="cpowtxt"><b>Evolution pictures</b> (optional): use another custom racer's picture for each form.</p>`+ks.map(([k,l])=>`<label class="cpow" for="cuF_${k}">${l==='Before'?'Before halfway':l+' form'} <select id="cuF_${k}" data-fk="${k}"><option value="">Same picture</option>${others.map(c=>`<option value="${esc(c.name)}" ${d.forms&&d.forms[k]&&normN(d.forms[k])===normN(c.name)?'selected':''}>${esc(c.name)}</option>`).join('')}</select></label>`).join('')};
+  const bindForms=()=>document.querySelectorAll('[data-fk]').forEach(el=>el.onchange=()=>{d.forms={...(d.forms||{})};if(el.value)d.forms[el.dataset.fk]=el.value;else delete d.forms[el.dataset.fk]});
+  const paint=()=>{
+    modal(`<h3>${old?'Edit racer':'Create a racer'}</h3>
+    <div class="cform">
+      <div class="cprev" id="cuPrev">${prev()}</div>
+      <div>
+        <label for="cuName">Name <input id="cuName" type="text" maxlength="18" value="${esc(d.name)}" placeholder="e.g. Zapper" autocomplete="off"></label>
+        <label for="cuImg">Picture <input id="cuImg" type="file" accept="image/*"></label>
+        <small>Square pictures work best. A PNG with a see-through background pops out of the badge.</small>
+        ${d.img?`<div class="fit"><b>Fit the picture</b>
+          <label for="cuSc">Size <input id="cuSc" type="range" min="0.4" max="2.5" step="0.05" value="${d.sc}"></label>
+          <label for="cuDx">Left / right <input id="cuDx" type="range" min="-40" max="40" step="1" value="${d.dx}"></label>
+          <label for="cuDy">Up / down <input id="cuDy" type="range" min="-40" max="40" step="1" value="${d.dy}"></label>
+          <button class="ghost tiny" id="cuFitReset" type="button">Reset</button></div>`:''}
+        <label for="cuCol" style="margin-top:10px">Badge color <input id="cuCol" type="color" value="${d.color}"></label>
+      </div>
+    </div>
+    <label class="cpow" for="cuPow">Ability <select id="cuPow"><optgroup label="Original 36 powers">${BASE_IDS.map(b=>`<option value="${b}" ${b===d.power?'selected':''}>${C[b].name}</option>`).join('')}</optgroup><optgroup label="Extra abilities">${XP_IDS.map(b=>`<option value="${b}" ${b===d.power?'selected':''}>${C[b].name}</option>`).join('')}</optgroup></select></label>
+    <p class="cpowtxt" id="cuPowTxt">${C[d.power].text}</p>
+    <div id="cuForms">${formsUI()}</div>
+    <label class="cpow" for="cuMove">Ability nickname (optional) <input id="cuMove" type="text" maxlength="24" value="${esc(d.move||'')}" placeholder="shown on the racer's card" autocomplete="off"></label>
+    ${err?`<p class="cerr">${err}</p>`:''}
+    <div class="row"><button class="red" id="cuSave">Save racer</button><button class="ghost" id="cuBack">Cancel</button>${old?'<button class="ghost" id="cuDel">Delete racer</button>':''}</div>`);
+    $('cuName').oninput=e=>{d.name=e.target.value};$('cuMove').oninput=e=>{d.move=e.target.value};
+    $('cuCol').oninput=e=>{d.color=e.target.value;$('cuPrev').innerHTML=prev()};
+    if(d.img){[['cuSc','sc'],['cuDx','dx'],['cuDy','dy']].forEach(([el,k])=>$(el).oninput=e=>{d[k]=+e.target.value;$('cuPrev').innerHTML=prev()});
+      $('cuFitReset').onclick=()=>{d.sc=1;d.dx=0;d.dy=0;paint()}}
+    $('cuPow').onchange=e=>{d.power=e.target.value;$('cuPowTxt').textContent=C[d.power].text;$('cuForms').innerHTML=formsUI();bindForms()};bindForms();
+    $('cuImg').onchange=async e=>{const f=e.target.files[0];if(!f)return;
+      try{const r=await shrinkImage(f);d.img=r.img;d.cut=r.cut;d.round=r.round;d.sc=1;d.dx=0;d.dy=0;err=''}catch(x){err='That file could not be read as a picture. Try a PNG or JPG.'}
+      paint()};
+    $('cuBack').onclick=back;
+    if(old)$('cuDel').onclick=()=>{ // confirm inside the game (browser pop-ups can be blocked)
+      modal(`<h3>Delete ${old.name}?</h3><div class="row" style="align-items:center">${E(old.id,72)}<p style="margin:0">This removes ${old.name} for good. It can't be undone.</p></div>
+      <div class="row"><button class="red" id="cuDelYes">Yes, delete</button><button class="ghost" id="cuDelNo">Keep it</button></div>`);
+      $('cuDelNo').onclick=paint;
+      $('cuDelYes').onclick=()=>{customs=customs.filter(c=>c.id!==old.id);saveCustoms();dropFromRoster(old.id);
+        lineup=(lineup||[]).filter(s=>s.racer!==old.id);pastWinners=pastWinners.filter(x=>x!==old.id);saveWinners();back()}};
+    $('cuSave').onclick=()=>{
+      const name=d.name.replace(/[<>&"'`\\]/g,'').replace(/\s+/g,' ').trim().slice(0,18);
+      if(!name){err='Give your racer a name.';return paint()}
+      if(CHARS.some(c=>c.id!==d.id&&c.name.toLowerCase()===name.toLowerCase())){err=`There's already a racer called ${name}. Pick another name.`;return paint()}
+      if(!d.img){err='Upload a picture for your racer.';return paint()}
+      const cu={id:d.id||('cu'+Date.now().toString(36)),name,img:d.img,cut:d.cut,round:!!d.round,sc:d.sc,dx:d.dx,dy:d.dy,color:d.color,power:d.power,forms:d.forms||null,move:String(d.move||'').replace(/[<>&"'`\\]/g,'').trim().slice(0,24)};
+      const before=customs.slice();
+      customs=old?customs.map(c=>c.id===cu.id?cu:c):[...customs,cu];
+      if(saveCustoms()==='full'){customs=before;err='Out of storage space in this browser. Delete a custom racer or use a smaller picture.';return paint()}
+      addToRoster(cu);back()};
+  };
+  paint();
+}
+/* add many pictures at once: name from the file name, random ability, editable later */
+async function bulkAdd(files,progress){
+  const added=[],updated=[],bad=[];let full=false;
+  for(let k=0;k<files.length;k++){const f=files[k];progress(k+1);
+    let base=f.name.replace(/\.[^.]+$/,'').replace(/[_\-]+/g,' ').replace(/[<>&"'`\\]/g,'').replace(/\s+/g,' ').trim().slice(0,18)||'Racer';
+    let r;try{r=await shrinkImage(f)}catch(x){bad.push(esc(f.name));continue}
+    // same name as a custom racer you already have: just swap in the new picture, keep its ability
+    const same=customs.find(c=>normN(c.name)===normN(base));
+    if(same){const keep={img:same.img,cut:same.cut,round:same.round,sc:same.sc,dx:same.dx,dy:same.dy};Object.assign(same,{img:r.img,cut:r.cut,round:r.round,sc:1,dx:0,dy:0});
+      if(saveCustoms()==='full'){Object.assign(same,keep);full=true;break}addToRoster(same);updated.push(same.name);continue}
+    let name=base,n=2;while(CHARS.some(c=>c.name.toLowerCase()===name.toLowerCase()))name=(base.slice(0,15)+' '+(n++));
+    const cu={id:'cu'+Date.now().toString(36)+k,name,img:r.img,cut:r.cut,round:r.round,sc:1,dx:0,dy:0,color:rnd(BADGES),power:rnd(BASE_IDS)};
+    customs.push(cu);
+    if(saveCustoms()==='full'){customs.pop();full=true;break}
+    addToRoster(cu);added.push(name)}
+  let msg=(updated.length?`Updated the picture of ${updated.length} racer${updated.length===1?'':'s'} you already had (abilities kept). `:'')+(added.length||!updated.length?`Added ${added.length} new racer${added.length===1?'':'s'} with random abilities. Tap ✎ on any of them to change its ability, name or fit.`:'');
+  const skipped=files.length-added.length-updated.length-bad.length;
+  if(full)msg+=` Browser storage is full, so ${skipped} picture${skipped===1?' was':'s were'} skipped.`;
+  if(bad.length)msg+=` Couldn't read: ${bad.join(', ')}.`;
+  return msg}
+/* is this a round picture (a profile-pic circle with see-through corners)? */
+function isRound(im){const w=im.naturalWidth,h=im.naturalHeight;if(!w||Math.abs(w-h)/Math.max(w,h)>0.08)return false;
+  const N=48,t=document.createElement('canvas');t.width=t.height=N;const g=t.getContext('2d');g.drawImage(im,0,0,N,N);const px=g.getImageData(0,0,N,N).data;
+  let inT=0,inO=0,outT=0,outC=0;
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){const r=Math.hypot(x+.5-N/2,y+.5-N/2)/(N/2),a=px[(y*N+x)*4+3];
+    if(r<0.85){inT++;if(a>200)inO++}else if(r>1.05){outT++;if(a<60)outC++}}
+  return inO/inT>0.97&&outC/outT>0.85}
+/* shrink an uploaded picture to a small square so it fits in browser storage */
+function shrinkImage(file){return new Promise((res,rej)=>{const url=URL.createObjectURL(file);const im=new Image();
+  im.onload=()=>{URL.revokeObjectURL(url);const N=220,cv=document.createElement('canvas');cv.width=cv.height=N;const g=cv.getContext('2d');
+    // does the picture have see-through parts?
+    const t=document.createElement('canvas');t.width=t.height=48;const tg=t.getContext('2d');tg.drawImage(im,0,0,48,48);
+    const px=tg.getImageData(0,0,48,48).data;let clear=0;for(let i=3;i<px.length;i+=4)if(px[i]<200)clear++;
+    const round=isRound(im),cut=!round&&clear>48*48*0.04;
+    const w=im.naturalWidth,h=im.naturalHeight;
+    if(round){const k=Math.max(N/w,N/h);g.drawImage(im,(N-w*k)/2,(N-h*k)/2,w*k,h*k);const w0=cv.toDataURL('image/webp',0.88);res({img:w0.startsWith('data:image/webp')?w0:cv.toDataURL('image/png'),cut:false,round:true})}
+    else if(cut){const k=Math.min(N/w,N/h);g.drawImage(im,(N-w*k)/2,(N-h*k)/2,w*k,h*k);const w1=cv.toDataURL('image/webp',0.9);res({img:w1.startsWith('data:image/webp')?w1:cv.toDataURL('image/png'),cut,round:false})}
+    else{const k=Math.max(N/w,N/h);g.drawImage(im,(N-w*k)/2,(N-h*k)/2,w*k,h*k);const w2=cv.toDataURL('image/webp',0.85);res({img:w2.startsWith('data:image/webp')?w2:cv.toDataURL('image/jpeg',0.85),cut,round:false})}};
+  im.onerror=()=>{URL.revokeObjectURL(url);rej(new Error('bad image'))};im.src=url})}
+function start(){
+  if(MAPS[mapId].tiles){shuffleSpecials(mapId);buildBoard()}
+  const chosen=new Set(lineup.map(s=>s.racer));
+  G={id:Math.random(),seats:lineup.map(s=>({racer:s.racer,human:true,chips:0})),deck:shuffle(pool().map(c=>c.id).filter(id=>!chosen.has(id))),discard:[],racers:[],uid:1,depth:0,extra:[],finishers:[]};
+  G.scorers=placePoints(G.seats.length).length;
+  $('log').innerHTML='';render();
+  const myId=G.id;
+  drawOrder().then(()=>{if(G.id===myId)runRace()});
+}
+/* each racer draws a face-down card; lowest number goes first */
+function drawOrder(){
+  return new Promise(res=>{
+    const n=G.seats.length;
+    const deck=shuffle([...Array(n)].map((_,i)=>i+1));
+    const taken=new Array(n).fill(null); // card index -> seat index
+    const drawn=G.seats.map(()=>null);    // seat index -> number
+    let who=0,lastCi=-1;
+    const paint=()=>{
+      const done=who>=n;
+      const s=done?null:G.seats[who];
+      const order=done?G.seats.map((x,i)=>({x,num:drawn[i]})).sort((a,b)=>a.num-b.num):[];
+      modal(`<h3>Draw for turn order</h3>
+      <p>${done?'Every racer has drawn. Lowest number goes first.':`Card ${who+1} of ${n}: ${E(s.racer,30)} <b>${C[s.racer].name}</b>, pick a card.`}</p>
+      <div class="ocards">${deck.map((num,ci)=>{const t=taken[ci];
+        return t==null?`<button class="ocard back" data-c="${ci}" ${done?'disabled':''} aria-label="Face-down card"><span>?</span></button>`
+        :`<div class="ocard up${ci===lastCi?' new':''}" style="--c:${LOOK[G.seats[t].racer][0]}"><span class="onum">${num}</span>${E(G.seats[t].racer,40)}<small>${C[G.seats[t].racer].name}</small></div>`}).join('')}</div>
+      ${done?`<div class="orderlist">${order.map((o,k)=>`<div style="--c:${LOOK[o.x.racer][0]}"><b>${ord(k+1)}</b> ${E(o.x.racer,28)} ${C[o.x.racer].name}</div>`).join('')}</div>
+      <div class="row"><button class="red" id="goRace">Start the race</button></div>`:''}`);
+      $('modal').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{const ci=+b.dataset.c;sfx('flip');taken[ci]=who;drawn[who]=deck[ci];lastCi=ci;who++;paint()});
+      if(done)$('goRace').onclick=()=>{
+        const idx=G.seats.map((_,i)=>i).sort((a,b)=>drawn[a]-drawn[b]);
+        G.seats=idx.map(i=>G.seats[i]);
+        closeModal();
+        log(`Turn order: ${G.seats.map((x,k)=>`${k+1}. ${C[x.racer].name}`).join(', ')}.`,'big');
+        res();
+      };
+    };
+    paint();
+  });
+}
+/* =====================================================================
+   ONLINE TOURNEY: lobby codes, draft, 4-race series. The host's browser
+   runs the game; everyone else mirrors it and answers their own prompts.
+   ===================================================================== */
+const ROUND_MAPS=['classic','bonus','classic','bonus'],ROUND_MULT=[1,1,1.5,2],RACES=4;
+const PCOL=['#e63946','#1d6fe0','#f2a900','#2a9d4b','#8e44ad','#f37021','#0fa3b1','#d6336c'];
+const QS=new URLSearchParams(location.search);const LOCAL=QS.has('local');
+let T=null,ME=null,tr=null,lastPhase=null,askN=0,waitAll='',waitPid=null;const PEND={};
+const fmt=n=>Number.isInteger(n)?String(n):n.toFixed(1);
+const P=id=>T&&T.players.find(p=>p.id===id);
+const pname=id=>{const p=P(id);return p?esc(p.name):'?'};
+const pchip=id=>{const p=P(id);return p?`<span class="pchip" style="--pc:${p.col}">${esc(p.name)}${p.id===ME?' (you)':''}</span>`:''};
+const myKey=()=>{try{let k=sessionStorage.getItem('tsd-me');if(!k){k='p'+Math.random().toString(36).slice(2,10);sessionStorage.setItem('tsd-me',k)}return k}catch(e){return 'p'+Math.random().toString(36).slice(2,10)}};
+const savedName=()=>{try{return localStorage.getItem('tsd-name')||''}catch(e){return ''}};
+NET.pname=pname;NET.pcol=id=>{const p=P(id);return p?p.col:null};
+NET.owner=r=>r&&G&&G.seats[r.seat]?G.seats[r.seat].owner:(G&&G.cur&&G.seats[G.cur.seat]?G.seats[G.cur.seat].owner:ME);
+
+/* ---------- transport: PeerJS over the internet, or BroadcastChannel (?local) for tabs on one computer ---------- */
+const PFX='thirtyspacedash-v1-';
+function peerLib(){return new Promise((ok,no)=>{if(window.Peer)return ok();const urls=['https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js','https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'];let i=0;
+  const one=()=>{if(i>=urls.length)return no(new Error("Couldn't load the online library. Check your internet connection."));const s=document.createElement('script');s.src=urls[i++];s.onload=()=>ok();s.onerror=one;document.head.appendChild(s)};one()})}
+function timeout(p,ms,msg){return Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error(msg)),ms))])}
+async function hostTransport(code,onMsg,onClose){
+  if(LOCAL){const bc=new BroadcastChannel('tsd-'+code);bc.onmessage=e=>{const d=e.data;if(d.to==='host')onMsg(d.from,d.m)};return{send:(pid,m)=>bc.postMessage({to:pid,m}),close:()=>bc.close()}}
+  await peerLib();
+  return timeout(new Promise((ok,no)=>{const peer=new Peer(PFX+code);const conns={};let opened=false;
+    peer.on('open',()=>{opened=true;ok({send:(pid,m)=>{const c=conns[pid];if(c&&c.open)try{c.send(m)}catch(e){}},close:()=>peer.destroy()})});
+    peer.on('disconnected',()=>{if(!peer.destroyed)setTimeout(()=>{try{peer.reconnect()}catch(e){}},1500)});
+    peer.on('error',e=>{if(!opened)no(e.type==='unavailable-id'?new Error('taken'):new Error("Couldn't reach the lobby server. Check your internet and try again."))});
+    peer.on('connection',c=>{let pid=null;
+      c.on('data',m=>{if(m&&m.t==='hello'){pid=m.pid;const old=conns[pid];conns[pid]=c;if(old&&old!==c)try{old.close()}catch(e){}}if(pid)onMsg(pid,m)});
+      c.on('close',()=>{if(pid&&conns[pid]===c){delete conns[pid];onClose(pid)}})})}),15000,"Couldn't reach the lobby server. Check your internet and try again.")}
+async function guestTransport(code,onMsg,onClose){
+  if(LOCAL){const bc=new BroadcastChannel('tsd-'+code);bc.onmessage=e=>{const d=e.data;if(d.to===ME)onMsg(d.m)};return{send:m=>bc.postMessage({to:'host',from:ME,m}),close:()=>bc.close()}}
+  await peerLib();
+  return timeout(new Promise((ok,no)=>{const peer=new Peer();
+    peer.on('error',e=>no(new Error(e.type==='peer-unavailable'?'No lobby with that code. Check it and try again.':"Couldn't connect. Check your internet and try again.")));
+    peer.on('open',()=>{const c=peer.connect(PFX+code,{reliable:true});
+      c.on('open',()=>ok({send:m=>{if(c.open)try{c.send(m)}catch(e){}},close:()=>peer.destroy()}));
+      c.on('data',onMsg);c.on('close',onClose)})}),15000,"Couldn't find that lobby. Check the code and that the host still has the game open.")}
+
+/* ---------- start screen ---------- */
+function home(err=''){
+  NET.on=false;NET.host=false;T=null;
+  const code=(QS.get('join')||'').toUpperCase();
+  modal(`<h3>Thirty Space Dash: online tourney</h3>
+  <p>Make a lobby and share the code, or join a friend's lobby. 2 to 8 players, each on their own device.</p>
+  ${err?`<p class="cerr">${esc(err)}</p>`:''}
+  <label class="mgname" for="nmIn">Your name <input id="nmIn" type="text" maxlength="16" value="${esc(savedName())}" autocomplete="off" placeholder="Name"></label>
+  <div class="row"><button class="red" id="mkLob">Create a lobby</button></div>
+  <div class="row" style="align-items:center"><input id="codeIn" class="codein" type="text" maxlength="5" value="${esc(code)}" placeholder="CODE" autocomplete="off" aria-label="Lobby code"><button id="joinLob">Join</button></div>
+  <p><button class="ghost" id="offline">Play on this device instead</button></p>`);
+  const nm=()=>{const v=$('nmIn').value.trim().slice(0,16);if(!v){$('nmIn').focus();$('nmIn').placeholder='Type your name first';return null}try{localStorage.setItem('tsd-name',v)}catch(e){}return v};
+  $('mkLob').onclick=()=>{const n=nm();if(n)createLobby(n)};
+  $('joinLob').onclick=()=>{const n=nm();const c=$('codeIn').value.trim().toUpperCase();if(!n)return;if(c.length<4){$('codeIn').focus();return}joinLobby(n,c)};
+  $('codeIn').onkeydown=e=>{if(e.key==='Enter')$('joinLob').click()};
+  $('offline').onclick=()=>{document.body.classList.remove('online');setup()};
+}
+function busy(msg){modal(`<h3>${msg}</h3><p>One moment…</p>`)}
+const newCode=()=>Array.from({length:5},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*32)]).join('');
+
+/* ---------- host ---------- */
+async function createLobby(name){
+  busy('Making a lobby');ME=myKey();
+  let code,tries=0;
+  for(;;){code=newCode();try{tr=await hostTransport(code,hostMsg,hostClose);break}catch(e){if(e.message==='taken'&&++tries<5)continue;return home(e.message)}}
+  NET.on=true;NET.host=true;document.body.classList.add('online','ishost');
+  T={code,phase:'lobby',host:ME,two:false,players:[],rolls:{},order:[],draftNo:1,table:[],seq:[],seqI:0,raceNo:0,pickSeq:[],pickI:0,lineup:[],winners:[],results:[]};
+  addPlayer(ME,name);pushState();
+}
+function addPlayer(id,name){const used=new Set(T.players.map(p=>p.col));T.players.push({id,name:String(name||'Player').slice(0,16),col:PCOL.find(c=>!used.has(c))||PCOL[0],on:true,pts:0,medals:[0,0,0],racers:[],used:[]})}
+const send=(pid,m)=>{if(pid!==ME&&tr)tr.send(pid,m)};
+const bcast=m=>{if(T)for(const p of T.players)if(p.id!==ME&&p.on)send(p.id,m)};
+function pushState(){bcast({t:'state',T});drawT()}
+function hostClose(pid){const p=P(pid);if(p){p.on=false;if(T.phase==='lobby')T.players=T.players.filter(x=>x!==p);pushState()}}
+function hostMsg(pid,m){
+  if(!T||!m)return;
+  if(m.t==='hello'){let p=P(pid);
+    if(!p){if(T.phase!=='lobby')return send(pid,{t:'err',msg:'That tourney has already started.'});if(T.players.length>=8)return send(pid,{t:'err',msg:'That lobby is full (8 players).'});addPlayer(pid,m.name);p=P(pid)}
+    p.on=true;send(pid,{t:'state',T});
+    if(T.phase==='race'||T.phase==='raceEnd'){send(pid,{t:'board',mapId,spec:MAPS[mapId].spec});send(pid,{t:'logall',h:$('log').innerHTML});send(pid,{t:'snap',s:snap()})}
+    if(PEND[pid])send(pid,PEND[pid].msg);
+    pushState();return}
+  if(m.t==='ans'){const q=PEND[pid];if(q&&q.msg.id===m.id){delete PEND[pid];setWait('');q.res(m.v)}return}
+  if(m.t==='act')doAct(pid,m.a);
+}
+/* every player action goes through here (the host's own clicks too) */
+function doAct(pid,a){
+  if(!NET.host){tr&&tr.send({t:'act',a});return}
+  const p=P(pid);if(!p||!a)return;const isHost=pid===T.host;
+  if(a.k==='two'&&isHost&&T.phase==='lobby'){T.two=!!a.v&&T.players.length<=3;return pushState()}
+  if(a.k==='start'&&isHost&&T.phase==='lobby'&&T.players.length>=2){if(T.players.length>3)T.two=false;T.players.forEach(q=>{q.pts=0;q.medals=[0,0,0];q.racers=[];q.used=[]});T.draftNo=1;T.winners=[];T.results=[];T.raceNo=0;beginRoll();return}
+  if(a.k==='roll'&&T.phase==='roll'&&needsRoll(pid)){T.rolls[pid].push(d6());bcast({t:'sfx',n:'roll'});sfx('roll');checkRolls();return pushState()}
+  if(a.k==='draft'&&T.phase==='draft'&&T.seq[T.seqI]===pid&&T.table.includes(a.id)){
+    T.table=T.table.filter(x=>x!==a.id);p.racers.push(a.id);T.seqI++;bcast({t:'sfx',n:'flip'});sfx('flip');
+    if(T.seqI>=T.seq.length){if(T.draftNo===1){T.draftNo=2;beginRoll()}else{T.raceNo=0;beginPick()}return}
+    return pushState()}
+  if(a.k==='pick'&&T.phase==='pick'&&T.pickSeq[T.pickI]===pid&&p.racers.includes(a.id)&&!p.used.includes(a.id)){
+    p.used.push(a.id);T.lineup.push({pid,racer:a.id});T.pickI++;bcast({t:'sfx',n:'click'});sfx('click');
+    pushState();if(T.pickI>=T.pickSeq.length)setTimeout(()=>{if(T.phase==='pick'&&T.pickI>=T.pickSeq.length){T.phase='race';pushState();hostStartRace()}},1400);return}
+  if(a.k==='next'&&isHost&&T.phase==='raceEnd'){T.raceNo++;if(T.raceNo>=RACES){T.phase='final';sfx('win');bcast({t:'sfx',n:'win'});return pushState()}return beginPick()}
+  if(a.k==='again'&&isHost&&T.phase==='final'){T.players=T.players.filter(q=>q.on);T.phase='lobby';return pushState()}
+}
+function beginRoll(){T.phase='roll';T.rolls={};T.players.forEach(q=>T.rolls[q.id]=[]);pushState()}
+const same=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
+function needsRoll(pid){const r=T.rolls[pid];if(!r)return false;if(!r.length)return true;
+  return T.players.some(q=>q.id!==pid&&same(T.rolls[q.id]||[],r))}
+function checkRolls(){if(T.players.some(q=>needsRoll(q.id)))return;
+  const cmp=(a,b)=>{for(let i=0;i<Math.max(a.length,b.length);i++){const x=a[i]||0,y=b[i]||0;if(x!==y)return y-x}return 0};
+  T.order=T.players.map(q=>q.id).sort((a,b)=>cmp(T.rolls[a],T.rolls[b]));T.rollDone=true;
+  setTimeout(()=>{if(T.phase==='roll')beginDraft()},2200)}
+const snake=(order,rounds)=>{const s=[];for(let k=0;k<rounds;k++)s.push(...(k%2?[...order].reverse():order));return s};
+function beginDraft(){const per=T.two?4:2;const taken=new Set(T.players.flatMap(q=>q.racers));
+  T.table=shuffle(BASE_IDS.filter(id=>!taken.has(id))).slice(0,T.players.length*per);
+  T.seq=snake(T.order,per);T.seqI=0;T.rollDone=false;T.phase='draft';pushState()}
+function standingsOrder(){const idx=id=>T.order.indexOf(id);
+  return [...T.players].sort((a,b)=>b.pts-a.pts||b.medals[0]-a.medals[0]||b.medals[1]-a.medals[1]||b.medals[2]-a.medals[2]||idx(a.id)-idx(b.id))}
+function beginPick(){
+  // race 1: the last dice order. After that the leader picks first, so whoever is behind sees more picks before choosing.
+  const order=T.raceNo===0?T.order:standingsOrder().map(q=>q.id);
+  T.pickSeq=snake(order,T.two?2:1);T.pickI=0;T.lineup=[];T.phase='pick';pushState()}
+function setPtsInfo(){const m=ROUND_MULT[T.raceNo],pts=placePoints(T.lineup.length);
+  $('ptsInfo').innerHTML=`<b>Race ${T.raceNo+1} of ${RACES}${m>1?` · ×${fmt(m)} points`:''}</b><span>${pts.map((v,k)=>`${ord(k+1)} <b>${fmt(v*m)}</b>`).join(' · ')}</span>`}
+function hostStartRace(){
+  mapId=ROUND_MAPS[T.raceNo];if(MAPS[mapId].tiles)shuffleSpecials(mapId);buildBoard();
+  const seats=shuffle(T.lineup.map(l=>({racer:l.racer,owner:l.pid,human:true,chips:0})));
+  const chosen=new Set(seats.map(s=>s.racer));
+  G={id:Math.random(),seats,deck:shuffle(BASE_IDS.filter(id=>!chosen.has(id))),discard:[],racers:[],uid:1,depth:0,extra:[],finishers:[]};
+  G.scorers=placePoints(seats.length).length;G.mult=ROUND_MULT[T.raceNo];
+  pastWinners=T.winners.slice();
+  $('log').innerHTML='';bcast({t:'board',mapId,spec:MAPS[mapId].spec});bcast({t:'logall',h:''});
+  setPtsInfo();setWait('');closeModal();render();
+  log(`Race ${T.raceNo+1} of ${RACES}: ${MAPS[mapId].name}${G.mult>1?`, points ×${fmt(G.mult)}`:''}. Random turn order: ${seats.map((s,k)=>`${k+1}. ${C[s.racer].name} (${pname(s.owner)})`).join(', ')}.`,'big');
+  runRace();
+}
+NET.raceDone=()=>{
+  G.cur=null;sfx('win');bcast({t:'sfx',n:'win'});
+  const pts=placePoints(G.racers.length),m=G.mult;
+  G.finishers.forEach((r,k)=>{r.place=(pts[k]||0)*m;r.chips+=r.place});
+  render();
+  const res=G.racers.map(r=>({racer:r.char,look:lookId(r),pid:G.seats[r.seat].owner,done:r.done,out:r.out,place:r.place||0,chips:r.chips}))
+    .sort((a,b)=>(a.done||99)-(b.done||99)||b.chips-a.chips);
+  for(const x of res){const p=P(x.pid);if(!p)continue;p.pts+=x.chips;if(x.done>=1&&x.done<=3)p.medals[x.done-1]++}
+  if(G.finishers[0])T.winners.push(G.finishers[0].char);
+  T.results.push({map:mapId,mult:m,pts:pts.map(v=>v*m),res});
+  $('turnTxt').textContent=G.finishers[0]?`${C[G.finishers[0].char].name} wins race ${T.raceNo+1}!`:'Race over';sub('');NET.dirty();
+  T.phase='raceEnd';pushState();
+};
+/* ---------- prompts and rolls for racers owned by someone else ---------- */
+function setWait(t,pid=null,local=true){waitAll=t;waitPid=pid;if(local)$('waitTxt').textContent=t;NET.dirty&&NET.dirty()}
+NET.ask=(r,title,opts,aiVal,cards)=>{const pid=NET.owner(r);
+  if(pid===ME||!P(pid)){setWait(`Waiting for ${P(ME).name} to choose…`,ME,false);return ask0(r,title,opts,aiVal,cards).then(v=>{setWait('');return v})}
+  return new Promise(res=>{const id=++askN;
+    PEND[pid]={msg:{t:'ask',id,title,who:r?nm(r):'',opts:opts.map(o=>({label:o.label,sub:o.sub||'',ghost:!!o.ghost})),cards:!!cards},res:v=>res(opts[v]?opts[v].value:opts[opts.length-1].value)};
+    send(pid,PEND[pid].msg);setWait(`Waiting for ${P(pid).name} to choose…`,pid)})};
+NET.roll=label=>{const pid=NET.owner(G&&G.cur);
+  if(pid===ME||!P(pid)){setWait(`Waiting for ${P(ME).name} to roll…`,ME,false);return waitRoll0(label).then(()=>setWait(''))}
+  return new Promise(res=>{const id=++askN;PEND[pid]={msg:{t:'roll',id,label},res:()=>res()};send(pid,PEND[pid].msg);setWait(`Waiting for ${P(pid).name} to roll…`,pid)})};
+/* ---------- mirroring the race to everyone ---------- */
+let snapT=null;
+NET.dirty=()=>{if(!NET.host||snapT)return;snapT=setTimeout(()=>{snapT=null;bcast({t:'snap',s:snap()})},45)};
+NET.log=(h,c)=>bcast({t:'log',h,c});
+NET.sfx=(n,a)=>bcast({t:'sfx',n,a});
+function snap(){const toks=[];if(G&&G.racers)for(const r of act())toks.push({p:r.pos,c:'tok'+(G.moving===r?' moving':G.poof===r?' poof':G.cur===r?' now':'')+(r.tripped?' trip':''),id:lookId(r),n:shownName(r),pc:NET.pcol(G.seats[r.seat].owner)});
+  return{toks,scores:$('scores').innerHTML,rlist:$('rlist').innerHTML,turn:$('turnTxt').innerHTML,sub:$('subTxt').innerHTML,race:$('raceTxt').innerHTML,die:$('die').textContent,wait:waitAll,waitPid,pts:$('ptsInfo').innerHTML}}
+function applySnap(s){
+  cells.forEach(c=>c.querySelectorAll('.tok').forEach(t=>t.remove()));
+  for(const k of s.toks){const c=cells[k.p];if(!c)continue;const t=document.createElement('div');t.className=k.c+' ring';t.style.setProperty('--pc',k.pc||'#fff');t.innerHTML=E(k.id);t.title=k.n;c.appendChild(t)}
+  cells.forEach(c=>{const k=c.querySelectorAll('.tok').length;c.classList.toggle('n2',k===2);c.classList.toggle('crowd',k>2&&k<=4);c.classList.toggle('packed',k>4)});
+  $('scores').innerHTML=s.scores;$('rlist').innerHTML=s.rlist;$('turnTxt').innerHTML=s.turn;$('subTxt').innerHTML=s.sub;$('raceTxt').innerHTML=s.race;$('waitTxt').textContent=s.waitPid===ME?'':s.wait;$('ptsInfo').innerHTML=s.pts;
+  const d=$('die');if(d.textContent!==s.die){d.textContent=s.die;d.classList.remove('roll');void d.offsetWidth;d.classList.add('roll')}}
+
+/* ---------- guest ---------- */
+async function joinLobby(name,code){
+  busy('Joining '+esc(code));ME=myKey();
+  try{tr=await guestTransport(code,guestMsg,()=>{if(T&&T.phase!=='final'){T=null;home('Lost the connection to the host. If they still have the game open, join again with the same code.')}})}catch(e){return home(e.message)}
+  NET.on=true;NET.host=false;document.body.classList.add('online','isguest');
+  tr.send({t:'hello',pid:ME,name});
+  setTimeout(()=>{if(!T)home("The host didn't answer. Check the code and try again.")},8000);
+}
+function guestMsg(m){
+  if(!m)return;
+  if(m.t==='err'){tr&&tr.close();T=null;return home(m.msg)}
+  if(m.t==='state'){T=m.T;drawT();return}
+  if(m.t==='board'){mapId=m.mapId;MAPS[mapId].spec=m.spec;buildBoard();return}
+  if(m.t==='snap')return applySnap(m.s);
+  if(m.t==='log')return log(m.h,m.c);
+  if(m.t==='logall'){$('log').innerHTML=m.h;return}
+  if(m.t==='sfx')return sfx(m.n,...(m.a||[]));
+  if(m.t==='ask'){NET.asking=true;
+    modal(`<h3>${m.title}</h3>${m.who?`<p>${m.who}</p>`:''}<div class="opts${m.cards?' cards':''}">${m.opts.map((o,i)=>`<button data-i="${i}" class="${m.cards?'opt-card':(o.ghost?'ghost':'')}">${o.label}${o.sub?`<small>${o.sub}</small>`:''}</button>`).join('')}</div>`);
+    $('modal').querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{sfx('click');NET.asking=false;closeModal();tr.send({t:'ans',id:m.id,v:+b.dataset.i})});return}
+  if(m.t==='roll'){const b=$('rollBtn');b.textContent=m.label;b.hidden=false;sfx('click');
+    const go=()=>{b.hidden=true;document.removeEventListener('keydown',k);tr.send({t:'ans',id:m.id})};
+    const k=e=>{if((e.key===' '||e.key==='Enter')&&$('ov').hidden){e.preventDefault();go()}};
+    b.onclick=go;document.addEventListener('keydown',k);return}
+}
+
+/* ---------- tourney screens (same on every device, drawn from T) ---------- */
+function medals(p){return `🥇${p.medals[0]} 🥈${p.medals[1]} 🥉${p.medals[2]}`}
+function standingsHtml(){return `<div class="stand">${standingsOrder().map((p,k)=>`<div><b>${ord(k+1)}</b> ${pchip(p.id)} <span class="spts">${fmt(p.pts)} pts</span> <span class="smed">${medals(p)}</span>${p.on?'':' <i>(disconnected)</i>'}</div>`).join('')}</div>`}
+function cardHtml(id,attrs='',extra=''){const c=C[id];return `<button class="pick" ${attrs}>${E(id,76)}<b>${c.name}${extra}</b><small>${c.text}</small></button>`}
+function drawT(){
+  if(!T)return;const ph=T.phase,prev=lastPhase;lastPhase=ph;
+  $('raceTxt').textContent=ph==='race'||ph==='raceEnd'?$('raceTxt').textContent:`Lobby ${T.code}`;
+  if(ph==='race'){if(prev!=='race'&&!NET.asking)closeModal();return}
+  const me=P(ME),isHost=ME===T.host,n=T.players.length;
+  let h='';
+  if(ph==='lobby'){
+    const link=`${location.origin}${location.pathname}?join=${T.code}${LOCAL?'&local':''}`;
+    h=`<h3>Lobby</h3><p>Share this code with your friends:</p><div class="bigcode">${T.code}</div>
+    <div class="row"><button class="ghost" id="cpLink">📋 Copy invite link</button></div>
+    <h3 style="margin-top:12px">Players (${n}/8)</h3><div class="plist">${T.players.map(p=>`<div>${pchip(p.id)}${p.id===T.host?' <small>host</small>':''}</div>`).join('')}</div>
+    ${isHost?`<label class="chk"><input type="checkbox" id="twoBox" ${T.two?'checked':''} ${n>3?'disabled':''}> 2 racers each per race (draft 8 each). Only for 2–3 players.</label>
+      <div class="row"><button class="red" id="goT" ${n<2?'disabled':''}>${n<2?'Waiting for players…':`Start the tourney with ${n} players`}</button></div>`
+      :`<p>${T.two?'2 racers each per race. ':''}Waiting for the host to start…</p>`}
+    <details class="rules"><summary>How the tourney works</summary><ul>
+      <li>Two drafts. Before each, everyone rolls a die; highest roll picks first, ties roll again. Picks go in snake order (1-2-3-3-2-1).</li>
+      <li>Each draft puts ${T.two?'4':'2'} racers per player on the table, so everyone ends with ${T.two?'8':'4'}.</li>
+      <li>4 races: Classic Loop, Bonus Boulevard, Classic Loop (×1.5 points), Bonus Boulevard (×2 points). Each racer races once.</li>
+      <li>Before each race, players pick ${T.two?'2 racers':'a racer'} in turn. Race 1 uses the dice order; after that the leader picks first.</li>
+      <li>Most points wins. Ties go to the most 🥇, then 🥈, then 🥉, like the Olympics.</li></ul></details>`;
+  }
+  else if(ph==='roll'){
+    h=`<h3>Draft ${T.draftNo} of 2: roll for pick order</h3><p>Highest roll picks first. Ties roll again.</p>
+    <div class="plist">${T.players.map(p=>`<div>${pchip(p.id)} <span class="rolls">${(T.rolls[p.id]||[]).map(v=>`<span class="rd">${v}</span>`).join('')||'…'}</span></div>`).join('')}</div>
+    ${needsRoll(ME)?`<div class="row"><button class="red" id="rollT">🎲 Roll</button></div>`:''}
+    ${T.rollDone?`<p><b>Pick order:</b> ${T.order.map(id=>pchip(id)).join(' → ')}</p>`:''}`;
+  }
+  else if(ph==='draft'){
+    const cur=T.seq[T.seqI],mine=cur===ME;
+    h=`<h3>Draft ${T.draftNo} of 2 · pick ${T.seqI+1} of ${T.seq.length}</h3>
+    <p>${mine?'<b>Your pick!</b> Choose a racer.':`${pchip(cur)} is picking…`}</p>
+    <div class="seq">${T.seq.map((id,k)=>`<span class="pchip${k===T.seqI?' now':''}${k<T.seqI?' past':''}" style="--pc:${P(id).col}">${esc(P(id).name)}</span>`).join('')}</div>
+    <div class="pickgrid">${T.table.map(id=>cardHtml(id,`data-dr="${id}" ${mine?'':'disabled'}`)).join('')}</div>
+    <h3 style="margin-top:12px">Teams</h3><div class="teams">${T.players.map(p=>`<div>${pchip(p.id)} ${p.racers.map(id=>E(id,40)).join('')}</div>`).join('')}</div>`;
+  }
+  else if(ph==='pick'){
+    const cur=T.pickSeq[T.pickI],mine=cur===ME,done=T.pickI>=T.pickSeq.length,m=ROUND_MULT[T.raceNo];
+    const pts=placePoints(T.pickSeq.length);
+    h=`<h3>Race ${T.raceNo+1} of ${RACES}: ${MAPS[ROUND_MAPS[T.raceNo]].name}${m>1?` · ×${fmt(m)} points`:''}</h3>
+    <p>Points: ${pts.map((v,k)=>`${ord(k+1)} ${fmt(v*m)}`).join(' · ')}</p>
+    <div class="lineup">${T.lineup.map(l=>`<div class="slot" style="--c:${P(l.pid).col}">${E(l.racer,72)}<b>${C[l.racer].name}</b>${pchip(l.pid)}</div>`).join('')||'<p>No racers picked yet.</p>'}</div>
+    <p>${done?'Everyone has picked. Starting the race…':mine?'<b>Your turn to pick a racer.</b>':`${pchip(cur)} is picking…`}</p>
+    ${!done&&me?`<h3>Your racers</h3><div class="pickgrid">${me.racers.map(id=>{const u=me.used.includes(id);return cardHtml(id,`data-pk="${id}" ${mine&&!u?'':'disabled'}`,u?' <span class="tag">USED</span>':'')}).join('')}</div>`:''}
+    <h3 style="margin-top:12px">Standings</h3>${standingsHtml()}`;
+  }
+  else if(ph==='raceEnd'){
+    const R=T.results[T.results.length-1];
+    h=`<h3>🏁 Race ${T.raceNo+1} results</h3>
+    <div class="res">${R.res.map(x=>`<div style="--c:${P(x.pid)?P(x.pid).col:'#999'}">${E(x.look,30)} <b>${C[x.racer].name}</b> ${pchip(x.pid)} — ${x.done?ord(x.done)+' place':x.out?'knocked out':'unplaced'} · <b>${fmt(x.chips)}</b> pt${x.chips===1?'':'s'}${x.chips!==x.place?` <small>(${fmt(x.place)} for place + ${fmt(x.chips-x.place)} from powers & stars)</small>`:''}</div>`).join('')}</div>
+    <h3 style="margin-top:12px">Standings after ${T.raceNo+1} of ${RACES}</h3>${standingsHtml()}
+    ${isHost?`<div class="row"><button class="red" id="nextT">${T.raceNo+1>=RACES?'Final results':'Next race'}</button></div>`:'<p>Waiting for the host…</p>'}`;
+  }
+  else if(ph==='final'){
+    const o=standingsOrder();
+    h=`<h3>🏆 ${esc(o[0].name)} wins the tourney!</h3>${standingsHtml()}
+    ${isHost?`<div class="row"><button class="red" id="againT">Back to the lobby</button></div>`:'<p>Thanks for playing! The host can start another tourney.</p>'}`;
+  }
+  modal(h);
+  const on=(id,f)=>{const b=$(id);if(b)b.onclick=f};
+  on('goT',()=>doAct(ME,{k:'start'}));on('rollT',()=>doAct(ME,{k:'roll'}));on('nextT',()=>doAct(ME,{k:'next'}));on('againT',()=>doAct(ME,{k:'again'}));
+  on('cpLink',()=>{const link=`${location.origin}${location.pathname}?join=${T.code}${LOCAL?'&local':''}`;(navigator.clipboard?navigator.clipboard.writeText(link):Promise.reject()).then(()=>{$('cpLink').textContent='✓ Copied'},()=>{prompt('Copy this link:',link)})});
+  const tb=$('twoBox');if(tb)tb.onchange=()=>doAct(ME,{k:'two',v:tb.checked});
+  $('modal').querySelectorAll('[data-dr]').forEach(b=>b.onclick=()=>doAct(ME,{k:'draft',id:b.dataset.dr}));
+  $('modal').querySelectorAll('[data-pk]').forEach(b=>b.onclick=()=>doAct(ME,{k:'pick',id:b.dataset.pk}));
+}
+window.addEventListener('beforeunload',e=>{if(NET.host&&T&&T.phase!=='lobby'){e.preventDefault();e.returnValue=''}});
+function boot(){const k=myKey();ME=k;home()}
+
+$('newBtn').onclick=setup;
+// racers saved before round pictures were detected: check them once, then start
+Promise.all(customs.filter(c=>c.cut&&!c.round).map(c=>new Promise(ok=>{const im=new Image();im.onload=()=>{if(isRound(im)){c.cut=false;c.round=true;addToRoster(c)}ok()};im.onerror=ok;im.src=c.img}))).then(fixed=>{if(customs.some(c=>c.round))saveCustoms();render();boot()});
+}
+</script>
+</body>
+</html>
