@@ -1354,7 +1354,7 @@ const ROUND_MAPS=['classic','bonus','classic','bonus'],ROUND_MULT=[1,1,1.5,2],RA
 const PCOL=['#e63946','#1d6fe0','#f2a900','#2a9d4b','#8e44ad','#f37021','#0fa3b1','#d6336c'];
 const QS=new URLSearchParams(location.search);const LOCAL=QS.has('local');
 let T=null,ME=null,tr=null,lastPhase=null,askN=0,waitAll='',waitPid=null,waitDl=0,tDl=0,lastMsg=0,gen=0;const PEND={},SEEN={};
-const TIMES={roll:15,draft:40,pick:40,raceRoll:20,choose:30,away:8}; // seconds; 'away' = a disconnected player's turn
+const TIMES={roll:5,draft:40,pick:40,raceRoll:5,choose:30,away:8}; // seconds; 'away' = a disconnected player's turn
 const tmr=dl=>dl?`<span class="tmr" data-dl="${dl}">${Math.max(0,Math.ceil((dl-Date.now())/1000))}s</span>`:'';
 setInterval(()=>document.querySelectorAll('.tmr').forEach(e=>{const s=Math.max(0,Math.ceil((+e.dataset.dl-Date.now())/1000));e.textContent=s+'s';e.classList.toggle('low',s<=5)}),250);
 function banner(t){let b=$('netBanner');if(!b){document.body.insertAdjacentHTML('beforeend','<div id="netBanner" role="status"></div>');b=$('netBanner')}b.textContent=t;b.hidden=!t}
@@ -1436,7 +1436,7 @@ function ensureTimer(){
   if(!T||!T.timer)return clearTimer();
   const away=id=>{const q=P(id);return !q||(!q.on&&id!==ME)};let key='',sec=0,fire=null;
   if(T.phase==='roll'&&!T.rollDone){const need=T.players.filter(q=>needsRoll(q.id));
-    if(need.length){key=`roll${T.draftNo}-${Math.min(...need.map(q=>T.rolls[q.id].length))}${need.every(q=>away(q.id))?'x':''}`;sec=need.every(q=>away(q.id))?TIMES.away:TIMES.roll;
+    if(need.length){key=`roll${T.draftNo}-${Math.min(...need.map(q=>T.rolls[q.id].length))}${need.every(q=>away(q.id))?'x':''}`;sec=need.every(q=>away(q.id))?Math.min(TIMES.away,TIMES.roll):TIMES.roll;
       fire=()=>{for(const q of T.players)if(needsRoll(q.id))T.rolls[q.id].push(d6());sfx('roll');bcast({t:'sfx',n:'roll'});checkRolls();pushState()}}}
   else if(T.phase==='draft'&&T.seqI<T.seq.length){const a=T.seq[T.seqI];key=`draft${T.draftNo}-${T.seqI}${away(a)?'x':''}`;sec=away(a)?TIMES.away:TIMES.draft;
     fire=()=>doAct(a,{k:'draft',id:rnd(T.table),auto:1})}
@@ -1531,7 +1531,7 @@ NET.raceDone=()=>{
 };
 /* ---------- prompts and rolls for racers owned by someone else ---------- */
 function setWait(t,pid=null,local=true,dl=0){waitAll=t;waitPid=pid;waitDl=dl;$('waitTxt').innerHTML=t&&local?`${esc(t)}… ${tmr(dl)}`:'';NET.dirty&&NET.dirty()}
-const raceSec=(pid,base)=>{if(!T.timer)return 0;const q=P(pid);return q&&!q.on&&pid!==ME?TIMES.away:base};
+const raceSec=(pid,base)=>{if(!T.timer)return 0;const q=P(pid);return q&&!q.on&&pid!==ME?Math.min(TIMES.away,base):base};
 function withTimeout(pr,dl,onTime){if(!dl)return pr;return new Promise(res=>{let done=false;const to=setTimeout(()=>{if(!done){done=true;res(onTime())}},Math.max(0,dl-Date.now()));pr.then(v=>{if(!done){done=true;clearTimeout(to);res(v)}})})}
 let rollCancel=null;
 /* the Roll button (host's own racers, and on guests). Resolves when clicked, or when cancelled/timed out */
@@ -1619,7 +1619,7 @@ function drawT(){
     h=`<h3>Lobby</h3><p>Share this code with your friends:</p><div class="bigcode">${T.code}</div>
     <div class="row"><button class="ghost" id="cpLink">📋 Copy invite link</button></div>
     <h3 style="margin-top:12px">Players (${n}/8)</h3><div class="plist">${T.players.map(p=>`<div>${pchip(p.id)}${p.id===T.host?' <small>host</small>':''}</div>`).join('')}</div>
-    ${isHost?`<label class="chk"><input type="checkbox" id="tmBox" ${T.timer?'checked':''}> Turn timer (draft and race picks 40s, rolls 15–20s, power choices 30s). When time runs out, the game picks for you.</label>
+    ${isHost?`<label class="chk"><input type="checkbox" id="tmBox" ${T.timer?'checked':''}> Turn timer (draft and race picks 40s, rolls 5s, power choices 30s). When time runs out, the game picks for you.</label>
       <label class="chk"><input type="checkbox" id="twoBox" ${T.two?'checked':''} ${n>4?'disabled':''}> 2 racers each per race (draft 8 each). Only for 2–4 players.</label>
       <div class="row"><button class="red" id="goT" ${n<2?'disabled':''}>${n<2?'Waiting for players…':`Start the tourney with ${n} players`}</button></div>`
       :`<p>${T.two?'2 racers each per race. ':''}${T.timer?'Turn timer on. ':''}Waiting for the host to start…</p>`}
