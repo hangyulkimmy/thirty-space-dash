@@ -247,6 +247,11 @@ label.spd,.vol{font-family:var(--bf)}
 .slot .pchip{margin-top:2px}
 .pick[disabled]{opacity:.55}
 .online #newBtn{display:none}.isguest .spd{display:none}
+.tmr{display:inline-block;min-width:3ch;padding:0 6px;border-radius:999px;background:#1b1b1b;color:#fff;font-family:var(--bf);font-weight:700;font-size:13px;line-height:1.5;vertical-align:middle}
+.tmr.low{background:#e03131}
+#rollBtn .tmr{background:rgba(0,0,0,.25)}
+#netBanner{position:fixed;top:0;left:0;right:0;z-index:999;background:#e03131;color:#fff;text-align:center;font-family:var(--bf);font-weight:700;padding:8px;font-size:16px}
+#netBanner[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -1348,7 +1353,11 @@ function drawOrder(){
 const ROUND_MAPS=['classic','bonus','classic','bonus'],ROUND_MULT=[1,1,1.5,2],RACES=4;
 const PCOL=['#e63946','#1d6fe0','#f2a900','#2a9d4b','#8e44ad','#f37021','#0fa3b1','#d6336c'];
 const QS=new URLSearchParams(location.search);const LOCAL=QS.has('local');
-let T=null,ME=null,tr=null,lastPhase=null,askN=0,waitAll='',waitPid=null;const PEND={};
+let T=null,ME=null,tr=null,lastPhase=null,askN=0,waitAll='',waitPid=null,waitDl=0,tDl=0,lastMsg=0,gen=0;const PEND={},SEEN={};
+const TIMES={roll:15,draft:40,pick:40,raceRoll:20,choose:30,away:8}; // seconds; 'away' = a disconnected player's turn
+const tmr=dl=>dl?`<span class="tmr" data-dl="${dl}">${Math.max(0,Math.ceil((dl-Date.now())/1000))}s</span>`:'';
+setInterval(()=>document.querySelectorAll('.tmr').forEach(e=>{const s=Math.max(0,Math.ceil((+e.dataset.dl-Date.now())/1000));e.textContent=s+'s';e.classList.toggle('low',s<=5)}),250);
+function banner(t){let b=$('netBanner');if(!b){document.body.insertAdjacentHTML('beforeend','<div id="netBanner" role="status"></div>');b=$('netBanner')}b.textContent=t;b.hidden=!t}
 const fmt=n=>Number.isInteger(n)?String(n):n.toFixed(1);
 const P=id=>T&&T.players.find(p=>p.id===id);
 const pname=id=>{const p=P(id);return p?esc(p.name):'?'};
@@ -1383,18 +1392,22 @@ async function guestTransport(code,onMsg,onClose){
       c.on('data',onMsg);c.on('close',onClose)})}),15000,"Couldn't find that lobby. Check the code and that the host still has the game open.")}
 
 /* ---------- start screen ---------- */
+function savedHost(){try{const v=JSON.parse(localStorage.getItem('tsd-host')||'null');if(v&&v.T&&v.T.phase!=='final'&&Date.now()-v.at<12*3600e3)return v}catch(e){}return null}
 function home(err=''){
-  NET.on=false;NET.host=false;T=null;
+  NET.on=false;NET.host=false;T=null;gen++;banner('');try{sessionStorage.removeItem('tsd-join')}catch(e){}
+  const sv=savedHost();
   const code=(QS.get('join')||'').toUpperCase();
   modal(`<h3>Thirty Space Dash: online tourney</h3>
   <p>Make a lobby and share the code, or join a friend's lobby. 2 to 8 players, each on their own device.</p>
   ${err?`<p class="cerr">${esc(err)}</p>`:''}
   <label class="mgname" for="nmIn">Your name <input id="nmIn" type="text" maxlength="16" value="${esc(savedName())}" autocomplete="off" placeholder="Name"></label>
-  <div class="row"><button class="red" id="mkLob">Create a lobby</button></div>
+  ${sv?`<div class="row" style="align-items:center"><button class="red" id="resume">↻ Resume your tourney ${esc(sv.T.code)}</button><small>${sv.T.phase==='lobby'?'Still in the lobby':sv.T.phase==='race'||sv.T.phase==='pick'||sv.T.phase==='raceEnd'?`Race ${sv.T.raceNo+1} of ${RACES}`:'Drafting'} · ${sv.T.players.length} players</small></div>`:''}
+  <div class="row"><button class="${sv?'ghost':'red'}" id="mkLob">Create a ${sv?'new ':''}lobby</button></div>
   <div class="row" style="align-items:center"><input id="codeIn" class="codein" type="text" maxlength="5" value="${esc(code)}" placeholder="CODE" autocomplete="off" aria-label="Lobby code"><button id="joinLob">Join</button></div>
   <p><button class="ghost" id="offline">Play on this device instead</button></p>`);
   const nm=()=>{const v=$('nmIn').value.trim().slice(0,16);if(!v){$('nmIn').focus();$('nmIn').placeholder='Type your name first';return null}try{localStorage.setItem('tsd-name',v)}catch(e){}return v};
   $('mkLob').onclick=()=>{const n=nm();if(n)createLobby(n)};
+  if(sv)$('resume').onclick=()=>resumeHost(sv);
   $('joinLob').onclick=()=>{const n=nm();const c=$('codeIn').value.trim().toUpperCase();if(!n)return;if(c.length<4){$('codeIn').focus();return}joinLobby(n,c)};
   $('codeIn').onkeydown=e=>{if(e.key==='Enter')$('joinLob').click()};
   $('offline').onclick=()=>{document.body.classList.remove('online');setup()};
@@ -1408,29 +1421,55 @@ async function createLobby(name){
   let code,tries=0;
   for(;;){code=newCode();try{tr=await hostTransport(code,hostMsg,hostClose);break}catch(e){if(e.message==='taken'&&++tries<5)continue;return home(e.message)}}
   NET.on=true;NET.host=true;document.body.classList.add('online','ishost');
-  T={code,phase:'lobby',host:ME,two:false,players:[],rolls:{},order:[],draftNo:1,table:[],seq:[],seqI:0,raceNo:0,pickSeq:[],pickI:0,lineup:[],winners:[],results:[]};
+  T={code,phase:'lobby',host:ME,two:false,timer:true,deadline:0,now:0,players:[],rolls:{},order:[],draftNo:1,table:[],seq:[],seqI:0,raceNo:0,pickSeq:[],pickI:0,lineup:[],winners:[],results:[]};
   addPlayer(ME,name);pushState();
 }
 function addPlayer(id,name){const used=new Set(T.players.map(p=>p.col));T.players.push({id,name:String(name||'Player').slice(0,16),col:PCOL.find(c=>!used.has(c))||PCOL[0],on:true,pts:0,medals:[0,0,0],racers:[],used:[]})}
 const send=(pid,m)=>{if(pid!==ME&&tr)tr.send(pid,m)};
 const bcast=m=>{if(T)for(const p of T.players)if(p.id!==ME&&p.on)send(p.id,m)};
-function pushState(){bcast({t:'state',T});drawT()}
-function hostClose(pid){const p=P(pid);if(p){p.on=false;if(T.phase==='lobby')T.players=T.players.filter(x=>x!==p);pushState()}}
+function pushState(){ensureTimer();T.now=Date.now();tDl=T.deadline;bcast({t:'state',T});saveHost();drawT()}
+function saveHost(){try{localStorage.setItem('tsd-host',JSON.stringify({T,me:ME,at:Date.now()}))}catch(e){}}
+/* tourney-screen timers (host only): when time runs out the game moves for that player */
+let TM=null,tmKey='';
+function clearTimer(){if(TM)clearTimeout(TM);TM=null;tmKey='';if(T)T.deadline=0}
+function ensureTimer(){
+  if(!T||!T.timer)return clearTimer();
+  const away=id=>{const q=P(id);return !q||(!q.on&&id!==ME)};let key='',sec=0,fire=null;
+  if(T.phase==='roll'&&!T.rollDone){const need=T.players.filter(q=>needsRoll(q.id));
+    if(need.length){key=`roll${T.draftNo}-${Math.min(...need.map(q=>T.rolls[q.id].length))}${need.every(q=>away(q.id))?'x':''}`;sec=need.every(q=>away(q.id))?TIMES.away:TIMES.roll;
+      fire=()=>{for(const q of T.players)if(needsRoll(q.id))T.rolls[q.id].push(d6());sfx('roll');bcast({t:'sfx',n:'roll'});checkRolls();pushState()}}}
+  else if(T.phase==='draft'&&T.seqI<T.seq.length){const a=T.seq[T.seqI];key=`draft${T.draftNo}-${T.seqI}${away(a)?'x':''}`;sec=away(a)?TIMES.away:TIMES.draft;
+    fire=()=>doAct(a,{k:'draft',id:rnd(T.table),auto:1})}
+  else if(T.phase==='pick'&&T.pickI<T.pickSeq.length){const a=T.pickSeq[T.pickI];key=`pick${T.raceNo}-${T.pickI}${away(a)?'x':''}`;sec=away(a)?TIMES.away:TIMES.pick;
+    fire=()=>{const q=P(a);const left=q.racers.filter(id=>!q.used.includes(id));if(left.length)doAct(a,{k:'pick',id:rnd(left),auto:1})}}
+  if(key===tmKey)return;
+  clearTimer();if(!key)return;
+  tmKey=key;T.deadline=Date.now()+sec*1000;TM=setTimeout(()=>{TM=null;tmKey='';T.deadline=0;fire()},sec*1000)}
+function hostClose(pid){const p=P(pid);if(p&&p.on){p.on=false;if(T.phase==='lobby')T.players=T.players.filter(x=>x!==p);pushState()}}
 function hostMsg(pid,m){
-  if(!T||!m)return;
+  if(!T||!m)return;SEEN[pid]=Date.now();
+  if(m.t==='pong'){const p=P(pid);if(p&&!p.on){p.on=true;pushState()}return}
   if(m.t==='hello'){let p=P(pid);
-    if(!p){if(T.phase!=='lobby')return send(pid,{t:'err',msg:'That tourney has already started.'});if(T.players.length>=8)return send(pid,{t:'err',msg:'That lobby is full (8 players).'});addPlayer(pid,m.name);p=P(pid)}
+    if(!p&&T.phase!=='lobby'){ // rejoining from a new tab or device: match a disconnected player by name
+      const nmL=String(m.name||'').trim().toLowerCase();const old=T.players.find(q=>!q.on&&q.id!==ME&&q.name.toLowerCase()===nmL);
+      if(old)return send(pid,{t:'you',id:old.id});
+      return send(pid,{t:'err',msg:'That tourney has already started. To get back in, join with the exact name you were using.'})}
+    if(!p){if(T.players.length>=8)return send(pid,{t:'err',msg:'That lobby is full (8 players).'});addPlayer(pid,m.name);p=P(pid)}
     p.on=true;send(pid,{t:'state',T});
     if(T.phase==='race'||T.phase==='raceEnd'){send(pid,{t:'board',mapId,spec:MAPS[mapId].spec});send(pid,{t:'logall',h:$('log').innerHTML});send(pid,{t:'snap',s:snap()})}
-    if(PEND[pid])send(pid,PEND[pid].msg);
+    if(PEND[pid]){PEND[pid].msg.now=Date.now();send(pid,PEND[pid].msg)}
     pushState();return}
-  if(m.t==='ans'){const q=PEND[pid];if(q&&q.msg.id===m.id){delete PEND[pid];setWait('');q.res(m.v)}return}
+  if(m.t==='ans'){const q=PEND[pid];if(q&&q.msg.id===m.id)q.res(m.v);return}
   if(m.t==='act')doAct(pid,m.a);
 }
+setInterval(()=>{if(!NET.host||!T)return;bcast({t:'ping'});let ch=false;
+  for(const q of T.players)if(q.id!==ME&&q.on&&Date.now()-(SEEN[q.id]||0)>12000){q.on=false;ch=true}
+  if(ch){if(T.phase==='lobby')T.players=T.players.filter(q=>q.on||q.id===ME);pushState()}},3000);
 /* every player action goes through here (the host's own clicks too) */
 function doAct(pid,a){
   if(!NET.host){tr&&tr.send({t:'act',a});return}
   const p=P(pid);if(!p||!a)return;const isHost=pid===T.host;
+  if(a.k==='timer'&&isHost&&T.phase==='lobby'){T.timer=!!a.v;return pushState()}
   if(a.k==='two'&&isHost&&T.phase==='lobby'){T.two=!!a.v&&T.players.length<=4;return pushState()}
   if(a.k==='start'&&isHost&&T.phase==='lobby'&&T.players.length>=2){if(T.players.length>4)T.two=false;T.players.forEach(q=>{q.pts=0;q.medals=[0,0,0];q.racers=[];q.used=[]});T.draftNo=1;T.winners=[];T.results=[];T.raceNo=0;beginRoll();return}
   if(a.k==='roll'&&T.phase==='roll'&&needsRoll(pid)){T.rolls[pid].push(d6());bcast({t:'sfx',n:'roll'});sfx('roll');checkRolls();return pushState()}
@@ -1491,53 +1530,78 @@ NET.raceDone=()=>{
   T.phase='raceEnd';pushState();
 };
 /* ---------- prompts and rolls for racers owned by someone else ---------- */
-function setWait(t,pid=null,local=true){waitAll=t;waitPid=pid;if(local)$('waitTxt').textContent=t;NET.dirty&&NET.dirty()}
-NET.ask=(r,title,opts,aiVal,cards)=>{const pid=NET.owner(r);
-  if(pid===ME||!P(pid)){setWait(`Waiting for ${P(ME).name} to choose…`,ME,false);return ask0(r,title,opts,aiVal,cards).then(v=>{setWait('');return v})}
+function setWait(t,pid=null,local=true,dl=0){waitAll=t;waitPid=pid;waitDl=dl;$('waitTxt').innerHTML=t&&local?`${esc(t)}… ${tmr(dl)}`:'';NET.dirty&&NET.dirty()}
+const raceSec=(pid,base)=>{if(!T.timer)return 0;const q=P(pid);return q&&!q.on&&pid!==ME?TIMES.away:base};
+function withTimeout(pr,dl,onTime){if(!dl)return pr;return new Promise(res=>{let done=false;const to=setTimeout(()=>{if(!done){done=true;res(onTime())}},Math.max(0,dl-Date.now()));pr.then(v=>{if(!done){done=true;clearTimeout(to);res(v)}})})}
+let rollCancel=null;
+/* the Roll button (host's own racers, and on guests). Resolves when clicked, or when cancelled/timed out */
+function rollPrompt(label,dl,auto){if(rollCancel)rollCancel();return new Promise(res=>{const b=$('rollBtn');b.innerHTML=`${esc(label)} ${tmr(dl)}`;b.hidden=false;let to=null;
+  const fin=()=>{b.hidden=true;document.removeEventListener('keydown',k);clearTimeout(to);if(rollCancel===fin)rollCancel=null;res()};
+  const k=e=>{if((e.key===' '||e.key==='Enter')&&$('ov').hidden&&document.activeElement.tagName!=='SELECT'){e.preventDefault();fin()}};
+  b.onclick=fin;document.addEventListener('keydown',k);rollCancel=fin;if(dl&&auto)to=setTimeout(fin,Math.max(0,dl-Date.now()))})}
+NET.ask=(r,title,opts,aiVal,cards)=>{const pid=NET.owner(r);if(aiVal===undefined)aiVal=opts[opts.length-1].value;
+  const sec=raceSec(pid,TIMES.choose),dl=sec?Date.now()+sec*1000:0;
+  if(pid===ME||!P(pid)){setWait(`Waiting for ${P(ME).name} to choose`,ME,false,dl);
+    return withTimeout(ask0(r,`${title} ${tmr(dl)}`,opts,aiVal,cards),dl,()=>{closeModal();log(`${r?nm(r):'Time'} ran out of time and goes with the default.`);return aiVal}).then(v=>{setWait('');return v})}
   return new Promise(res=>{const id=++askN;
-    PEND[pid]={msg:{t:'ask',id,title,who:r?nm(r):'',opts:opts.map(o=>({label:o.label,sub:o.sub||'',ghost:!!o.ghost})),cards:!!cards},res:v=>res(opts[v]?opts[v].value:opts[opts.length-1].value)};
-    send(pid,PEND[pid].msg);setWait(`Waiting for ${P(pid).name} to choose…`,pid)})};
-NET.roll=label=>{const pid=NET.owner(G&&G.cur);
-  if(pid===ME||!P(pid)){setWait(`Waiting for ${P(ME).name} to roll…`,ME,false);return waitRoll0(label).then(()=>setWait(''))}
-  return new Promise(res=>{const id=++askN;PEND[pid]={msg:{t:'roll',id,label},res:()=>res()};send(pid,PEND[pid].msg);setWait(`Waiting for ${P(pid).name} to roll…`,pid)})};
+    const done=v=>{const q=PEND[pid];if(!q||q.msg.id!==id)return;clearTimeout(q.to);delete PEND[pid];setWait('');res(v)};
+    PEND[pid]={msg:{t:'ask',id,title,who:r?nm(r):'',opts:opts.map(o=>({label:o.label,sub:o.sub||'',ghost:!!o.ghost})),cards:!!cards,dl,now:Date.now()},
+      res:v=>done(opts[v]?opts[v].value:aiVal),
+      to:sec?setTimeout(()=>{send(pid,{t:'cancel',id});log(`${r?nm(r):'Time'} ran out of time and goes with the default.`);done(aiVal)},sec*1000):null};
+    send(pid,PEND[pid].msg);setWait(`Waiting for ${P(pid).name} to choose`,pid,true,dl)})};
+NET.roll=label=>{const pid=NET.owner(G&&G.cur);const sec=raceSec(pid,TIMES.raceRoll),dl=sec?Date.now()+sec*1000:0;
+  if(pid===ME||!P(pid)){setWait(`Waiting for ${P(ME).name} to roll`,ME,false,dl);return rollPrompt(label,dl,true).then(()=>setWait(''))}
+  return new Promise(res=>{const id=++askN;
+    const done=()=>{const q=PEND[pid];if(!q||q.msg.id!==id)return;clearTimeout(q.to);delete PEND[pid];setWait('');res()};
+    PEND[pid]={msg:{t:'roll',id,label,dl,now:Date.now()},res:done,to:sec?setTimeout(()=>{send(pid,{t:'cancel',id});done()},sec*1000):null};
+    send(pid,PEND[pid].msg);setWait(`Waiting for ${P(pid).name} to roll`,pid,true,dl)})};
 /* ---------- mirroring the race to everyone ---------- */
 let snapT=null;
 NET.dirty=()=>{if(!NET.host||snapT)return;snapT=setTimeout(()=>{snapT=null;bcast({t:'snap',s:snap()})},45)};
 NET.log=(h,c)=>bcast({t:'log',h,c});
 NET.sfx=(n,a)=>bcast({t:'sfx',n,a});
 function snap(){const toks=[];if(G&&G.racers)for(const r of act())toks.push({p:r.pos,c:'tok'+(G.moving===r?' moving':G.poof===r?' poof':G.cur===r?' now':'')+(r.tripped?' trip':''),id:lookId(r),n:shownName(r),pc:NET.pcol(G.seats[r.seat].owner)});
-  return{toks,scores:$('scores').innerHTML,rlist:$('rlist').innerHTML,turn:$('turnTxt').innerHTML,sub:$('subTxt').innerHTML,race:$('raceTxt').innerHTML,die:$('die').textContent,wait:waitAll,waitPid,pts:$('ptsInfo').innerHTML}}
+  return{toks,scores:$('scores').innerHTML,rlist:$('rlist').innerHTML,turn:$('turnTxt').innerHTML,sub:$('subTxt').innerHTML,race:$('raceTxt').innerHTML,die:$('die').textContent,wait:waitAll,waitPid,waitDl,now:Date.now(),pts:$('ptsInfo').innerHTML}}
 function applySnap(s){
   cells.forEach(c=>c.querySelectorAll('.tok').forEach(t=>t.remove()));
   for(const k of s.toks){const c=cells[k.p];if(!c)continue;const t=document.createElement('div');t.className=k.c+' ring';t.style.setProperty('--pc',k.pc||'#fff');t.innerHTML=E(k.id);t.title=k.n;c.appendChild(t)}
   cells.forEach(c=>{const k=c.querySelectorAll('.tok').length;c.classList.toggle('n2',k===2);c.classList.toggle('crowd',k>2&&k<=4);c.classList.toggle('packed',k>4)});
-  $('scores').innerHTML=s.scores;$('rlist').innerHTML=s.rlist;$('turnTxt').innerHTML=s.turn;$('subTxt').innerHTML=s.sub;$('raceTxt').innerHTML=s.race;$('waitTxt').textContent=s.waitPid===ME?'':s.wait;$('ptsInfo').innerHTML=s.pts;
+  $('scores').innerHTML=s.scores;$('rlist').innerHTML=s.rlist;$('turnTxt').innerHTML=s.turn;$('subTxt').innerHTML=s.sub;$('raceTxt').innerHTML=s.race;$('waitTxt').innerHTML=s.waitPid===ME||!s.wait?'':`${esc(s.wait)}… ${tmr(s.waitDl?Date.now()+(s.waitDl-s.now):0)}`;$('ptsInfo').innerHTML=s.pts;
   const d=$('die');if(d.textContent!==s.die){d.textContent=s.die;d.classList.remove('roll');void d.offsetWidth;d.classList.add('roll')}}
 
 /* ---------- guest ---------- */
+let G_CODE='',G_NAME='',reconnecting=false;
 async function joinLobby(name,code){
-  busy('Joining '+esc(code));ME=myKey();
-  try{tr=await guestTransport(code,guestMsg,()=>{if(T&&T.phase!=='final'){T=null;home('Lost the connection to the host. If they still have the game open, join again with the same code.')}})}catch(e){return home(e.message)}
+  busy('Joining '+esc(code));ME=myKey();G_CODE=code;G_NAME=name;
+  try{await connectGuest()}catch(e){return home(e.message)}
   NET.on=true;NET.host=false;document.body.classList.add('online','isguest');
-  tr.send({t:'hello',pid:ME,name});
-  setTimeout(()=>{if(!T)home("The host didn't answer. Check the code and try again.")},8000);
+  try{sessionStorage.setItem('tsd-join',JSON.stringify({code,name}));history.replaceState(null,'',`?join=${code}${LOCAL?'&local':''}`)}catch(e){}
+  setTimeout(()=>{if(NET.on&&!NET.host&&!T)home("The host didn't answer. Check the code and try again.")},9000);
 }
+async function connectGuest(){const g=++gen;const t=await guestTransport(G_CODE,m=>{if(g===gen)guestMsg(m)},()=>{if(g===gen)lost()});
+  if(g!==gen){t.close();throw new Error('stale')}tr=t;lastMsg=Date.now();tr.send({t:'hello',pid:ME,name:G_NAME})}
+/* wifi blip, sleep, host reload: keep the screen and quietly reconnect for up to ~3 minutes */
+async function lost(){if(reconnecting||!NET.on||NET.host)return;reconnecting=true;const old=tr;gen++;try{old&&old.close()}catch(e){}
+  banner('Connection lost. Reconnecting…');
+  for(let i=0;i<60&&NET.on&&!NET.host;i++){await new Promise(r=>setTimeout(r,i?3000:400));try{await connectGuest();banner('');reconnecting=false;return}catch(e){}}
+  reconnecting=false;if(NET.on&&!NET.host)home("Couldn't reconnect to the host. If they still have the game open, join again with the same code and name.")}
+setInterval(()=>{if(NET.on&&!NET.host&&T&&!reconnecting&&Date.now()-lastMsg>10000)lost()},2000);
 function guestMsg(m){
-  if(!m)return;
-  if(m.t==='err'){tr&&tr.close();T=null;return home(m.msg)}
-  if(m.t==='state'){T=m.T;drawT();return}
+  if(!m)return;lastMsg=Date.now();
+  if(m.t==='ping'){tr&&tr.send({t:'pong'});return}
+  if(m.t==='you'){ME=m.id;try{sessionStorage.setItem('tsd-me',ME)}catch(e){}tr.send({t:'hello',pid:ME,name:G_NAME});return}
+  if(m.t==='cancel'){if(NET.askId===m.id&&NET.asking){NET.asking=false;closeModal()}if(NET.rollId===m.id&&rollCancel){NET.rollId=null;rollCancel()}return}
+  if(m.t==='err'){const t=tr;NET.on=false;gen++;t&&t.close();T=null;return home(m.msg)}
+  if(m.t==='state'){T=m.T;tDl=T.deadline?Date.now()+(T.deadline-T.now):0;drawT();return}
   if(m.t==='board'){mapId=m.mapId;MAPS[mapId].spec=m.spec;buildBoard();return}
   if(m.t==='snap')return applySnap(m.s);
   if(m.t==='log')return log(m.h,m.c);
   if(m.t==='logall'){$('log').innerHTML=m.h;return}
   if(m.t==='sfx')return sfx(m.n,...(m.a||[]));
-  if(m.t==='ask'){NET.asking=true;
-    modal(`<h3>${m.title}</h3>${m.who?`<p>${m.who}</p>`:''}<div class="opts${m.cards?' cards':''}">${m.opts.map((o,i)=>`<button data-i="${i}" class="${m.cards?'opt-card':(o.ghost?'ghost':'')}">${o.label}${o.sub?`<small>${o.sub}</small>`:''}</button>`).join('')}</div>`);
+  if(m.t==='ask'){NET.asking=true;NET.askId=m.id;const dl=m.dl?Date.now()+(m.dl-m.now):0;
+    modal(`<h3>${m.title} ${tmr(dl)}</h3>${m.who?`<p>${m.who}</p>`:''}<div class="opts${m.cards?' cards':''}">${m.opts.map((o,i)=>`<button data-i="${i}" class="${m.cards?'opt-card':(o.ghost?'ghost':'')}">${o.label}${o.sub?`<small>${o.sub}</small>`:''}</button>`).join('')}</div>`);
     $('modal').querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{sfx('click');NET.asking=false;closeModal();tr.send({t:'ans',id:m.id,v:+b.dataset.i})});return}
-  if(m.t==='roll'){const b=$('rollBtn');b.textContent=m.label;b.hidden=false;sfx('click');
-    const go=()=>{b.hidden=true;document.removeEventListener('keydown',k);tr.send({t:'ans',id:m.id})};
-    const k=e=>{if((e.key===' '||e.key==='Enter')&&$('ov').hidden){e.preventDefault();go()}};
-    b.onclick=go;document.addEventListener('keydown',k);return}
+  if(m.t==='roll'){sfx('click');NET.rollId=m.id;rollPrompt(m.label,m.dl?Date.now()+(m.dl-m.now):0,false).then(()=>{if(NET.rollId===m.id){NET.rollId=null;tr.send({t:'ans',id:m.id})}});return}
 }
 
 /* ---------- tourney screens (same on every device, drawn from T) ---------- */
@@ -1555,9 +1619,10 @@ function drawT(){
     h=`<h3>Lobby</h3><p>Share this code with your friends:</p><div class="bigcode">${T.code}</div>
     <div class="row"><button class="ghost" id="cpLink">📋 Copy invite link</button></div>
     <h3 style="margin-top:12px">Players (${n}/8)</h3><div class="plist">${T.players.map(p=>`<div>${pchip(p.id)}${p.id===T.host?' <small>host</small>':''}</div>`).join('')}</div>
-    ${isHost?`<label class="chk"><input type="checkbox" id="twoBox" ${T.two?'checked':''} ${n>4?'disabled':''}> 2 racers each per race (draft 8 each). Only for 2–4 players.</label>
+    ${isHost?`<label class="chk"><input type="checkbox" id="tmBox" ${T.timer?'checked':''}> Turn timer (draft and race picks 40s, rolls 15–20s, power choices 30s). When time runs out, the game picks for you.</label>
+      <label class="chk"><input type="checkbox" id="twoBox" ${T.two?'checked':''} ${n>4?'disabled':''}> 2 racers each per race (draft 8 each). Only for 2–4 players.</label>
       <div class="row"><button class="red" id="goT" ${n<2?'disabled':''}>${n<2?'Waiting for players…':`Start the tourney with ${n} players`}</button></div>`
-      :`<p>${T.two?'2 racers each per race. ':''}Waiting for the host to start…</p>`}
+      :`<p>${T.two?'2 racers each per race. ':''}${T.timer?'Turn timer on. ':''}Waiting for the host to start…</p>`}
     <details class="rules"><summary>How the tourney works</summary><ul>
       <li>${T.two?'Four':'Two'} drafts. Before each, everyone rolls a die; highest roll picks first, ties roll again. Picks go in snake order (1-2-3-3-2-1).</li>
       <li>Each draft puts 2 racers per player on the table, so everyone ends with ${T.two?'8':'4'}.</li>
@@ -1566,7 +1631,7 @@ function drawT(){
       <li>Most points wins. Ties go to the most 🥇, then 🥈, then 🥉, like the Olympics.</li></ul></details>`;
   }
   else if(ph==='roll'){
-    h=`<h3>Draft ${T.draftNo} of ${nDrafts()}: roll for pick order</h3><p>Highest roll picks first. Ties roll again.</p>
+    h=`<h3>Draft ${T.draftNo} of ${nDrafts()}: roll for pick order</h3><p>Highest roll picks first. Ties roll again. ${T.rollDone?'':tmr(tDl)}</p>
     <div class="plist">${T.players.map(p=>`<div>${pchip(p.id)} <span class="rolls">${(T.rolls[p.id]||[]).map(v=>`<span class="rd">${v}</span>`).join('')||'…'}</span></div>`).join('')}</div>
     ${needsRoll(ME)?`<div class="row"><button class="red" id="rollT">🎲 Roll</button></div>`:''}
     ${T.rollDone?`<p><b>Pick order:</b> ${T.order.map(id=>pchip(id)).join(' → ')}</p>`:''}`;
@@ -1574,7 +1639,7 @@ function drawT(){
   else if(ph==='draft'){
     const cur=T.seq[T.seqI],mine=cur===ME;
     h=`<h3>Draft ${T.draftNo} of ${nDrafts()} · pick ${T.seqI+1} of ${T.seq.length}</h3>
-    <p>${mine?'<b>Your pick!</b> Choose a racer.':`${pchip(cur)} is picking…`}</p>
+    <p>${mine?'<b>Your pick!</b> Choose a racer.':`${pchip(cur)} is picking…`} ${tmr(tDl)}</p>
     <div class="seq">${T.seq.map((id,k)=>`<span class="pchip${k===T.seqI?' now':''}${k<T.seqI?' past':''}" style="--pc:${P(id).col}">${esc(P(id).name)}</span>`).join('')}</div>
     <div class="pickgrid">${T.table.map(id=>cardHtml(id,`data-dr="${id}" ${mine?'':'disabled'}`)).join('')}</div>
     <h3 style="margin-top:12px">Teams</h3><div class="teams">${T.players.map(p=>`<div>${pchip(p.id)} ${p.racers.map(id=>E(id,40)).join('')}</div>`).join('')}</div>`;
@@ -1585,7 +1650,7 @@ function drawT(){
     h=`<h3>Race ${T.raceNo+1} of ${RACES}: ${MAPS[ROUND_MAPS[T.raceNo]].name}${m>1?` · ×${fmt(m)} points`:''}</h3>
     <p>Points: ${pts.map((v,k)=>`${ord(k+1)} ${fmt(v*m)}`).join(' · ')}</p>
     <div class="lineup">${T.lineup.map(l=>`<div class="slot" style="--c:${P(l.pid).col}">${E(l.racer,72)}<b>${C[l.racer].name}</b>${pchip(l.pid)}</div>`).join('')||'<p>No racers picked yet.</p>'}</div>
-    <p>${done?'Everyone has picked. Starting the race…':mine?'<b>Your turn to pick a racer.</b>':`${pchip(cur)} is picking…`}</p>
+    <p>${done?'Everyone has picked. Starting the race…':mine?'<b>Your turn to pick a racer.</b>':`${pchip(cur)} is picking…`} ${done?'':tmr(tDl)}</p>
     ${!done&&me?`<h3>Your racers</h3><div class="pickgrid">${me.racers.map(id=>{const u=me.used.includes(id);return cardHtml(id,`data-pk="${id}" ${mine&&!u?'':'disabled'}`,u?' <span class="tag">USED</span>':'')}).join('')}</div>`:''}
     <h3 style="margin-top:12px">Standings</h3>${standingsHtml()}`;
   }
@@ -1606,11 +1671,26 @@ function drawT(){
   on('goT',()=>doAct(ME,{k:'start'}));on('rollT',()=>doAct(ME,{k:'roll'}));on('nextT',()=>doAct(ME,{k:'next'}));on('againT',()=>doAct(ME,{k:'again'}));
   on('cpLink',()=>{const link=`${location.origin}${location.pathname}?join=${T.code}${LOCAL?'&local':''}`;(navigator.clipboard?navigator.clipboard.writeText(link):Promise.reject()).then(()=>{$('cpLink').textContent='✓ Copied'},()=>{prompt('Copy this link:',link)})});
   const tb=$('twoBox');if(tb)tb.onchange=()=>doAct(ME,{k:'two',v:tb.checked});
+  const tm=$('tmBox');if(tm)tm.onchange=()=>doAct(ME,{k:'timer',v:tm.checked});
   $('modal').querySelectorAll('[data-dr]').forEach(b=>b.onclick=()=>doAct(ME,{k:'draft',id:b.dataset.dr}));
   $('modal').querySelectorAll('[data-pk]').forEach(b=>b.onclick=()=>doAct(ME,{k:'pick',id:b.dataset.pk}));
 }
 window.addEventListener('beforeunload',e=>{if(NET.host&&T&&T.phase!=='lobby'){e.preventDefault();e.returnValue=''}});
-function boot(){const k=myKey();ME=k;home()}
+function boot(){ME=myKey();
+  let j=null;try{j=JSON.parse(sessionStorage.getItem('tsd-join')||'null')}catch(e){}
+  if(j&&j.code&&j.name)return joinLobby(j.name,j.code); // a guest who reloaded goes straight back in
+  home()}
+/* host reloaded or closed the tab: reopen the same lobby code and carry on. A race in progress restarts with the same racers. */
+async function resumeHost(sv){
+  busy('Reopening lobby '+esc(sv.T.code));ME=sv.me;try{sessionStorage.setItem('tsd-me',ME)}catch(e){}
+  for(let i=0;;i++){try{tr=await hostTransport(sv.T.code,hostMsg,hostClose);break}
+    catch(e){if(e.message==='taken'&&i<25){busy(`Reopening lobby ${esc(sv.T.code)} (the old one is still closing, ${i+1})`);await new Promise(r=>setTimeout(r,3000));continue}return home(e.message)}}
+  T=sv.T;T.players.forEach(q=>{if(q.id!==ME)q.on=false});T.deadline=0;
+  NET.on=true;NET.host=true;document.body.classList.add('online','ishost');
+  if(T.phase==='race'||(T.phase==='pick'&&T.pickI>=T.pickSeq.length)){T.phase='race';pushState();hostStartRace();log('The host reconnected, so this race restarted with the same racers.','big')}
+  else if(T.phase==='roll'&&T.rollDone)beginDraft();
+  else pushState();
+}
 
 $('newBtn').onclick=setup;
 // racers saved before round pictures were detected: check them once, then start
