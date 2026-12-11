@@ -1436,7 +1436,7 @@ function doAct(pid,a){
   if(a.k==='roll'&&T.phase==='roll'&&needsRoll(pid)){T.rolls[pid].push(d6());bcast({t:'sfx',n:'roll'});sfx('roll');checkRolls();return pushState()}
   if(a.k==='draft'&&T.phase==='draft'&&T.seq[T.seqI]===pid&&T.table.includes(a.id)){
     T.table=T.table.filter(x=>x!==a.id);p.racers.push(a.id);T.seqI++;bcast({t:'sfx',n:'flip'});sfx('flip');
-    if(T.seqI>=T.seq.length){if(T.draftNo===1){T.draftNo=2;beginRoll()}else{T.raceNo=0;beginPick()}return}
+    if(T.seqI>=T.seq.length){if(T.draftNo<nDrafts()){T.draftNo++;beginRoll()}else{T.raceNo=0;beginPick()}return}
     return pushState()}
   if(a.k==='pick'&&T.phase==='pick'&&T.pickSeq[T.pickI]===pid&&p.racers.includes(a.id)&&!p.used.includes(a.id)){
     p.used.push(a.id);T.lineup.push({pid,racer:a.id});T.pickI++;bcast({t:'sfx',n:'click'});sfx('click');
@@ -1452,8 +1452,9 @@ function checkRolls(){if(T.players.some(q=>needsRoll(q.id)))return;
   const cmp=(a,b)=>{for(let i=0;i<Math.max(a.length,b.length);i++){const x=a[i]||0,y=b[i]||0;if(x!==y)return y-x}return 0};
   T.order=T.players.map(q=>q.id).sort((a,b)=>cmp(T.rolls[a],T.rolls[b]));T.rollDone=true;
   setTimeout(()=>{if(T.phase==='roll')beginDraft()},2200)}
+const nDrafts=()=>T.two?4:2;
 const snake=(order,rounds)=>{const s=[];for(let k=0;k<rounds;k++)s.push(...(k%2?[...order].reverse():order));return s};
-function beginDraft(){const per=T.two?4:2;const taken=new Set(T.players.flatMap(q=>q.racers));
+function beginDraft(){const per=2;const taken=new Set(T.players.flatMap(q=>q.racers));
   T.table=shuffle(BASE_IDS.filter(id=>!taken.has(id))).slice(0,T.players.length*per);
   T.seq=snake(T.order,per);T.seqI=0;T.rollDone=false;T.phase='draft';pushState()}
 function standingsOrder(){const idx=id=>T.order.indexOf(id);
@@ -1558,21 +1559,21 @@ function drawT(){
       <div class="row"><button class="red" id="goT" ${n<2?'disabled':''}>${n<2?'Waiting for players…':`Start the tourney with ${n} players`}</button></div>`
       :`<p>${T.two?'2 racers each per race. ':''}Waiting for the host to start…</p>`}
     <details class="rules"><summary>How the tourney works</summary><ul>
-      <li>Two drafts. Before each, everyone rolls a die; highest roll picks first, ties roll again. Picks go in snake order (1-2-3-3-2-1).</li>
-      <li>Each draft puts ${T.two?'4':'2'} racers per player on the table, so everyone ends with ${T.two?'8':'4'}.</li>
+      <li>${T.two?'Four':'Two'} drafts. Before each, everyone rolls a die; highest roll picks first, ties roll again. Picks go in snake order (1-2-3-3-2-1).</li>
+      <li>Each draft puts 2 racers per player on the table, so everyone ends with ${T.two?'8':'4'}.</li>
       <li>4 races: Classic Loop, Bonus Boulevard, Classic Loop (×1.5 points), Bonus Boulevard (×2 points). Each racer races once.</li>
       <li>Before each race, players pick ${T.two?'2 racers':'a racer'} in turn. Race 1 uses the dice order; after that the leader picks first.</li>
       <li>Most points wins. Ties go to the most 🥇, then 🥈, then 🥉, like the Olympics.</li></ul></details>`;
   }
   else if(ph==='roll'){
-    h=`<h3>Draft ${T.draftNo} of 2: roll for pick order</h3><p>Highest roll picks first. Ties roll again.</p>
+    h=`<h3>Draft ${T.draftNo} of ${nDrafts()}: roll for pick order</h3><p>Highest roll picks first. Ties roll again.</p>
     <div class="plist">${T.players.map(p=>`<div>${pchip(p.id)} <span class="rolls">${(T.rolls[p.id]||[]).map(v=>`<span class="rd">${v}</span>`).join('')||'…'}</span></div>`).join('')}</div>
     ${needsRoll(ME)?`<div class="row"><button class="red" id="rollT">🎲 Roll</button></div>`:''}
     ${T.rollDone?`<p><b>Pick order:</b> ${T.order.map(id=>pchip(id)).join(' → ')}</p>`:''}`;
   }
   else if(ph==='draft'){
     const cur=T.seq[T.seqI],mine=cur===ME;
-    h=`<h3>Draft ${T.draftNo} of 2 · pick ${T.seqI+1} of ${T.seq.length}</h3>
+    h=`<h3>Draft ${T.draftNo} of ${nDrafts()} · pick ${T.seqI+1} of ${T.seq.length}</h3>
     <p>${mine?'<b>Your pick!</b> Choose a racer.':`${pchip(cur)} is picking…`}</p>
     <div class="seq">${T.seq.map((id,k)=>`<span class="pchip${k===T.seqI?' now':''}${k<T.seqI?' past':''}" style="--pc:${P(id).col}">${esc(P(id).name)}</span>`).join('')}</div>
     <div class="pickgrid">${T.table.map(id=>cardHtml(id,`data-dr="${id}" ${mine?'':'disabled'}`)).join('')}</div>
