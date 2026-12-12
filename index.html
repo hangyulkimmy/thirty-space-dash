@@ -1060,8 +1060,10 @@ async function runRace(){
   render();
   // pre-race powers
   for(const r of G.racers){
-    if(pw(r.char)==='cocoon'){let hand=draw(3).filter(x=>pw(x)!=='cocoon');if(hand.length){const pick=await ask(r,'Cocoon: pick a power to emerge with',hand.map(id=>({label:`${E(id)} ${C[id].name}`,sub:C[id].text,value:id})),rnd(hand),true);r.copy=pick;hand.forEach(h=>G.discard.push(h));log(`${nm(r)} emerges with ${C[pick].name}'s power.`,'pw')}}
+    const cocoon=async()=>{let hand=draw(3).filter(x=>pw(x)!=='cocoon');if(hand.length){const pick=await ask(r,'Cocoon: pick a power to emerge with',hand.map(id=>({label:`${E(id)} ${C[id].name}`,sub:C[id].text,value:id})),rnd(hand),true);r.copy=pick;hand.forEach(h=>G.discard.push(h));log(`${nm(r)} emerges with ${C[pick].name}'s power.`,'pw')}};
+    if(pw(r.char)==='cocoon')await cocoon();
     if(baseOf(r)==='echo'){const w=[];for(let k=pastWinners.length-1;k>=0&&w.length<2;k--){const x=pastWinners[k];if(C[x]&&pw(x)!=='echo'&&!w.includes(x))w.push(x)}if(w.length){const pick=await ask(r,'Echo: copy one of the 2 most recent winners?',[...w.map(id=>({label:`${E(id)} ${C[id].name}`,sub:C[id].text,value:id})),{label:'No thanks',value:null}],rnd(w),true);if(pick){r.copy=pick;log(`${nm(r)} echoes ${C[pick].name}.`,'pw')}}else log(`${nm(r)} has no recent winners to echo.`)}
+    if(r.copy&&pw(r.copy)==='cocoon'&&pw(r.char)!=='cocoon')await cocoon();
     if(baseOf(r)==='boulder'){r.chips=4;log(`${nm(r)} starts with 4 point chips.`,'pw')}
   }
   render();log(`— The race begins! —`,'big');await wait(600);
